@@ -40,6 +40,25 @@ function Header() {
   )
 }
 
+/** Cmd+1…9 switches spaces. */
+function useSpaceShortcuts() {
+  const spaces = useBoard((s) => s.spaces)
+  const setSpace = useBoard((s) => s.setSpace)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.metaKey && !e.ctrlKey) return
+      const n = parseInt(e.key)
+      if (n >= 1 && n <= 9 && n <= spaces.length) {
+        e.preventDefault()
+        setSpace(spaces[n - 1].id)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [spaces, setSpace])
+}
+
+
 /** Paste anywhere (outside inputs) -> instant capture into the current space. */
 function usePasteCapture() {
   const addCaptured = useBoard((s) => s.addCaptured)
@@ -56,6 +75,7 @@ function usePasteCapture() {
 }
 
 export function App() {
+  useSpaceShortcuts()
   usePasteCapture()
   const hydrated = useBoard((s) => s.hydrated)
   const hydrate = useBoard((s) => s.hydrate)

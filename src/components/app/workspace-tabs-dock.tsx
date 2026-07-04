@@ -43,6 +43,7 @@ import { Input } from "@/components/ui/input"
 import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/expandable-tabs"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { useBoard } from "@/store/board"
 
 const SPACE_ICONS: { icon: LucideIcon; label: string }[] = [
@@ -175,7 +176,7 @@ export function WorkspaceTabsDock() {
                   setActiveTab(null)
                 }}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-4 text-center transition-colors",
+                  "flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-3 text-center transition-colors",
                   active ? "border-primary/20 bg-primary/10 text-foreground" : "hover:bg-muted text-muted-foreground",
                 )}
               >
@@ -194,7 +195,7 @@ export function WorkspaceTabsDock() {
       content: (
         <div className="flex w-[18rem] flex-col gap-1">
           <div className="px-3 pb-1 text-xs font-medium text-muted-foreground">Spaces</div>
-          {spaces.map((space) => {
+          {spaces.map((space, i) => {
             const Icon = space.icon
             const active = space.id === spaceId
             const count = counts[space.id] ?? 0
@@ -220,7 +221,12 @@ export function WorkspaceTabsDock() {
                     {count} {count === 1 ? "card" : "cards"}
                   </div>
                 </div>
-                {active ? <Badge variant="secondary">Current</Badge> : null}
+                {i < 9 ? (
+                  <KbdGroup>
+                    <Kbd>⌘</Kbd>
+                    <Kbd>{i + 1}</Kbd>
+                  </KbdGroup>
+                ) : null}
               </button>
             )
           })}
