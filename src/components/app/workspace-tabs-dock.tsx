@@ -141,11 +141,13 @@ export function WorkspaceTabsDock() {
     setRenameVaultOpen(true)
   }
 
+  const ActiveIcon = activeSpace?.icon ?? Folder
+
   const items: ExpandableTabsItem[] = [
     {
       id: "spaces",
       label: activeSpace?.label ?? "Spaces",
-      icon: <Folder className="size-4" />,
+      icon: <ActiveIcon className="size-4" />,
       content: (
         <div className="flex w-[18rem] flex-col gap-1">
           <div className="px-3 pb-1 text-xs font-medium text-muted-foreground">Spaces</div>
@@ -243,7 +245,6 @@ export function WorkspaceTabsDock() {
             items={items}
             value={activeTab}
             onValueChange={setActiveTab}
-            className="border-border bg-card/88 shadow-2xl backdrop-blur-xl"
           />
         </div>
       </div>

@@ -17,6 +17,7 @@ import {
 } from "react";
 import { EASE_OUT } from "@/lib/ease";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
 export type ExpandableTabsItem = {
   id: string;
@@ -64,10 +65,9 @@ const TAB_CHANGE_SPRING = {
 const LABEL_OPEN = { type: "spring", duration: 0.38, bounce: 0.03 } as const;
 const LABEL_CLOSE = { duration: 0.16, ease: EASE_OUT } as const;
 
-// Fixed bar height keeps the content panel's bottom reserve static so the open
-// height is right on the first frame. p-2 (16) + h-9 button (36).
+// Fixed bar height: py-1 (4+4) + 44px button = 52. Matches Dock height.
 const BAR_H = 52;
-const TAB_W = 32;
+const TAB_W = 44;
 const BAR_X = 16;
 const BAR_GAP = 4;
 const ROOT_BORDER = 2;
@@ -280,7 +280,7 @@ export function ExpandableTabs({
         transition={reduce ? { duration: 0 } : SHELL_SPRING}
         style={{ transformOrigin: "bottom center" }}
         className={cn(
-          "relative overflow-hidden rounded-[26px] border border-border bg-card",
+          "relative overflow-hidden rounded-2xl border border-border bg-card/80 shadow-2xl backdrop-blur-xl",
           className,
           classNames?.root,
         )}
@@ -336,7 +336,7 @@ export function ExpandableTabs({
           aria-label="Navigation tabs"
           aria-orientation="horizontal"
           className={cn(
-            "absolute bottom-0 left-0 z-20 flex w-full items-center justify-between gap-1 p-2",
+            "absolute bottom-0 left-0 z-20 flex w-full items-center justify-between gap-1.5 px-2 py-1",
             classNames?.bar,
           )}
           style={{ height: BAR_H }}
@@ -346,7 +346,7 @@ export function ExpandableTabs({
             const activeTabWidth = getActiveTabWidth(item);
             const labelWidth = labelWidths[item.id] ?? 0;
 
-            return (
+            const button = (
               <motion.button
                 key={item.id}
                 type="button"
@@ -358,9 +358,10 @@ export function ExpandableTabs({
                 animate={{
                   width: active && isActive ? activeTabWidth : TAB_W,
                 }}
+                style={{ height: TAB_W }}
                 transition={reduce ? { duration: 0 } : TAB_CHANGE_SPRING}
                 className={cn(
-                  "relative isolate flex h-9 min-w-8 shrink-0 items-center justify-center overflow-hidden rounded-[18px] px-2 text-sm font-medium outline-none",
+                  "relative isolate flex shrink-0 items-center justify-center overflow-hidden rounded-xl px-2 text-sm font-medium outline-none",
                   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                   active && isActive && "min-w-0 justify-start pl-2.5 pr-4",
                   isActive
@@ -419,6 +420,17 @@ export function ExpandableTabs({
                   {item.label}
                 </motion.span>
               </motion.button>
+            );
+
+            if (isActive) return <span key={item.id}>{button}</span>;
+
+            return (
+              <Tooltip key={item.id}>
+                <TooltipTrigger render={<span />}>
+                  {button}
+                </TooltipTrigger>
+                <TooltipContent side="top">{item.label}</TooltipContent>
+              </Tooltip>
             );
           })}
         </div>
