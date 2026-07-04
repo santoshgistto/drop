@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils"
 import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "./card-view"
-
-const fieldCls =
-  "w-full rounded-lg border border-hairline bg-white px-2.5 py-1.5 text-xs leading-relaxed outline-none focus:border-cobalt"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Button } from "@/components/ui/button"
 
 /** Dialog-free capture: the draft card IS the input, living where the card will live. */
 export function DraftCard({ type }: { type: CardType }) {
@@ -46,37 +46,36 @@ export function DraftCard({ type }: { type: CardType }) {
       )}
     >
       <div className="flex items-center gap-1.5">
-        <div className={cn("flex size-6.5 shrink-0 items-center justify-center rounded-lg border bg-white", EDGE[type])}>
-          <Icon className="size-3.5 text-ink" />
+        <div className={cn("flex size-6.5 shrink-0 items-center justify-center rounded-lg border bg-background", EDGE[type])}>
+          <Icon className="size-3.5 text-foreground" />
         </div>
-        <span className="font-display text-xs font-semibold text-ink">
+        <span className="font-display text-xs font-semibold text-foreground">
           New {TYPE_LABEL[type].toLowerCase()}
         </span>
         <div className="flex-1" />
-        <button
-          type="button"
-          title="Discard"
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={cancelDraft}
-          className="flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-white/70"
         >
-          <X className="size-3.5 text-mist" />
-        </button>
+          <X className="size-3.5 text-muted-foreground" />
+        </Button>
       </div>
 
       {type === "url" && (
-        <input
+        <Input
           ref={ref}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKey}
           onBlur={() => (value.trim() ? commit() : cancelDraft())}
           placeholder="Paste a link…"
-          className={fieldCls}
+          className="h-7 text-xs"
         />
       )}
 
       {type === "note" && (
-        <textarea
+        <Textarea
           ref={ref}
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -84,49 +83,49 @@ export function DraftCard({ type }: { type: CardType }) {
           onBlur={() => (value.trim() ? commit() : cancelDraft())}
           placeholder="Jot it down — first line becomes the title"
           rows={1}
-          className={cn(fieldCls, "flex-1 resize-none")}
+          className="min-h-0 flex-1 text-xs"
         />
       )}
 
       {type === "prompt" && (
         <>
-          <input
+          <Input
             ref={ref}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={onKey}
             placeholder="Prompt name"
-            className={fieldCls}
+            className="h-7 text-xs"
           />
-          <textarea
+          <Textarea
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={onKey}
             placeholder="Prompt body — use {variables} for fill-ins"
             rows={3}
-            className={cn(fieldCls, "flex-1 resize-none font-mono text-[11px]")}
+            className="min-h-0 flex-1 font-mono text-[11px]"
           />
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={commit}
             disabled={!value.trim()}
-            className="self-end rounded-lg bg-cobalt px-3 py-1 text-[11.5px] font-medium text-white disabled:opacity-40"
+            className="self-end"
           >
             Save
-          </button>
+          </Button>
         </>
       )}
 
       {(type === "file" || type === "media" || type === "folder") && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={commit}
-          className="flex-1 cursor-pointer text-center text-[11.5px] leading-relaxed text-mist"
+          className="flex-1 text-center text-[11.5px] leading-relaxed text-muted-foreground"
         >
           {type === "folder" ? "Drop a folder from Finder" : `Drop ${type === "media" ? "an image" : "a file"} here`}
           <br />
           <span className="text-[10.5px]">(web preview: click to insert a sample)</span>
-        </button>
+        </Button>
       )}
     </div>
   )

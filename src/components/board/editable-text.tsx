@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 
 interface EditableTitleProps {
   value: string
@@ -37,7 +39,7 @@ export function EditableTitle({
 
   if (editing) {
     return (
-      <input
+      <Input
         ref={ref}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -51,10 +53,7 @@ export function EditableTitle({
             setEditing(false)
           }
         }}
-        className={cn(
-          "no-drag -mx-1 block w-full rounded-md border border-cobalt bg-white px-1 py-0 outline-none",
-          className,
-        )}
+        className={cn("no-drag -mx-1 h-auto px-1 py-0", className)}
       />
     )
   }
@@ -68,12 +67,12 @@ export function EditableTitle({
         setEditing(true)
       }}
       className={cn(
-        "no-drag cursor-text rounded-md transition-colors hover:bg-white/70",
+        "no-drag cursor-text rounded-md transition-colors hover:bg-muted",
         clamp === 1 ? "truncate" : "line-clamp-2",
         className,
       )}
     >
-      {value || <span className="text-mist">{placeholder}</span>}
+      {value || <span className="text-muted-foreground">{placeholder}</span>}
     </div>
   )
 }
@@ -100,7 +99,7 @@ export function EditableAnnotation({ value, onCommit }: EditableAnnotationProps)
 
   if (editing) {
     return (
-      <textarea
+      <Textarea
         ref={ref}
         rows={2}
         value={draft}
@@ -118,7 +117,7 @@ export function EditableAnnotation({ value, onCommit }: EditableAnnotationProps)
             setEditing(false)
           }
         }}
-        className="no-drag w-full resize-none rounded-lg border border-cobalt bg-white px-2 py-1 text-xs leading-relaxed text-ink-soft outline-none"
+        className="no-drag min-h-0 px-2 py-1 text-xs leading-relaxed"
       />
     )
   }
@@ -132,8 +131,8 @@ export function EditableAnnotation({ value, onCommit }: EditableAnnotationProps)
         setEditing(true)
       }}
       className={cn(
-        "no-drag min-h-0 flex-1 cursor-text overflow-hidden rounded-md text-xs leading-relaxed transition-colors hover:bg-white/70",
-        value ? "text-ink-soft" : "text-mist",
+        "no-drag min-h-0 flex-1 cursor-text overflow-hidden rounded-md text-xs leading-relaxed transition-colors hover:bg-muted",
+        value ? "text-muted-foreground" : "text-muted-foreground/60",
       )}
     >
       {value || "Add a note…"}

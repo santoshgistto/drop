@@ -17,6 +17,10 @@ import { cn } from "@/lib/utils"
 import { domainOf, type Card, type CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EditableAnnotation, EditableTitle } from "./editable-text"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Card as CardUI, CardContent } from "@/components/ui/card"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 
 export const TYPE_ICON: Record<CardType, ComponentType<{ className?: string }>> = {
   url: Link2,
@@ -76,11 +80,11 @@ function IconChip({ type }: { type: CardType }) {
   return (
     <div
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg border bg-white",
+        "flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background",
         EDGE[type],
       )}
     >
-      <Icon className="size-4 text-ink" />
+      <Icon className="size-4 text-foreground" />
     </div>
   )
 }
@@ -108,18 +112,19 @@ export function CardView({ card }: { card: Card }) {
     setTimeout(() => setCopied(false), 1200)
   }
 
-  const titleCls = "font-display text-[13.5px] leading-tight font-semibold text-ink"
+  const titleCls = "font-display text-[13.5px] leading-tight font-semibold text-foreground"
 
   return (
-    <div
+    <CardUI
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onClick={() => openable && setFocused(card.id)}
       className={cn(
-        "relative flex h-full w-full flex-col overflow-hidden rounded-2xl border transition-shadow",
+        "relative flex h-full w-full flex-col overflow-hidden transition-shadow",
         TINT[card.type],
-        showTools ? cn("shadow-lg shadow-ink/5", EDGE[card.type]) : "border-hairline shadow-sm shadow-ink/5",
+        showTools ? cn("shadow-lg shadow-foreground/5", EDGE[card.type]) : "border-border shadow-sm shadow-foreground/5",
         arrange ? "cursor-grab" : openable ? "cursor-pointer" : "cursor-default",
+        "[--card-spacing:0px]",
       )}
     >
       {card.type === "media" ? (
@@ -127,29 +132,29 @@ export function CardView({ card }: { card: Card }) {
           <div className="min-h-0 flex-1">
             <MediaThumb hue={card.data.hue} />
           </div>
-          <div className="border-t border-hairline px-3.5 py-2.5">
+          <CardContent className="border-t border-border px-3.5 py-2.5">
             <EditableTitle value={card.title} onCommit={(v) => renameCard(card.id, v)} className={titleCls} clamp={1} />
-            <div className="mt-0.5 text-[11.5px] text-mist">{card.data.meta}</div>
-          </div>
+            <div className="mt-0.5 text-[11.5px] text-muted-foreground">{card.data.meta}</div>
+          </CardContent>
         </>
       ) : card.type === "folder" ? (
-        <div className="flex flex-1 items-center gap-2.5 p-3.5">
-          <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg border bg-white", EDGE.folder)}>
+        <CardContent className="flex flex-1 items-center gap-2.5 p-3.5">
+          <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background", EDGE.folder)}>
             {hover ? <FolderOpen className="size-[18px] text-amber-700" /> : <Folder className="size-[18px] text-amber-700" />}
           </div>
           <div className="min-w-0 flex-1">
             <EditableTitle value={card.title} onCommit={(v) => renameCard(card.id, v)} className={titleCls} clamp={1} />
-            <div className="mt-0.5 truncate font-mono text-[10px] text-mist">{card.data.folderPath}</div>
+            <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">{card.data.folderPath}</div>
             <div className="mt-0.5 text-[10.5px] text-amber-700">
               {card.data.itemCount} items · Reveal in Finder
             </div>
           </div>
-        </div>
+        </CardContent>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 p-3.5">
+        <CardContent className="flex min-h-0 flex-1 flex-col gap-2 p-3.5">
           <div className="flex items-center gap-2">
             {card.type === "url" ? (
-              <div className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border bg-ink font-display text-[15px] font-bold text-white", EDGE.url)}>
+              <div className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border bg-foreground font-display text-[15px] font-bold text-background", EDGE.url)}>
                 {domainOf(card.data.url).charAt(0).toUpperCase()}
               </div>
             ) : (
@@ -157,16 +162,16 @@ export function CardView({ card }: { card: Card }) {
             )}
             <div className="min-w-0 flex-1">
               <EditableTitle value={card.title} onCommit={(v) => renameCard(card.id, v)} className={titleCls} />
-              <div className="mt-px text-[11px] text-mist">
+              <div className="mt-px text-[11px] text-muted-foreground">
                 {card.type === "url"
                   ? domainOf(card.data.url)
                   : card.type === "file"
                     ? card.data.sizeLabel
                     : TYPE_LABEL[card.type]}
                 {card.type === "prompt" && (
-                  <span className="ml-1.5 inline-flex h-4 items-center rounded border border-edge-prompt bg-white px-1.5 align-middle font-mono text-[9.5px] text-violet-700">
+                  <Badge variant="outline" className="ml-1.5 h-4 rounded px-1.5 font-mono text-[9.5px] text-violet-700">
                     {card.data.model}
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>
@@ -177,58 +182,76 @@ export function CardView({ card }: { card: Card }) {
           )}
 
           {card.type === "note" && card.grid.h > 1 && (
-            <div className="min-h-0 flex-1 overflow-hidden text-xs leading-relaxed whitespace-pre-wrap text-ink-soft">
+            <div className="min-h-0 flex-1 overflow-hidden text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
               {card.data.markdown}
             </div>
           )}
 
           {card.type === "prompt" && card.grid.h > 1 && (
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-edge-prompt bg-white/65 px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-violet-950/80">
+            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-edge-prompt bg-background/65 px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-violet-950/80">
               {card.data.body}
             </div>
           )}
 
           {openable && hover && (
-            <div className="absolute right-2.5 bottom-2 rounded-md border border-hairline bg-white/90 px-1.5 py-0.5 text-[10px] text-mist">
+            <Badge variant="secondary" className="absolute right-2.5 bottom-2 text-[10px]">
               Click to open
-            </div>
+            </Badge>
           )}
-        </div>
+        </CardContent>
       )}
 
       {showTools && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="no-drag absolute top-2 right-2 flex gap-0.5 rounded-lg border border-hairline bg-white/95 p-0.5 backdrop-blur-sm"
+          className="no-drag absolute top-2 right-2 flex gap-0.5 rounded-lg border border-border bg-background/95 p-0.5 backdrop-blur-sm"
         >
           {copyValue && (
-            <button
-              type="button"
-              title={card.type === "prompt" ? "Copy prompt" : "Copy link"}
-              onClick={copy}
-              className="flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-tint-file"
-            >
-              {copied ? <Check className="size-[13px] text-green-700" /> : <Copy className="size-[13px] text-ink" />}
-            </button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={copy}
+                  />
+                }
+              >
+                {copied ? <Check className="size-[13px] text-green-700" /> : <Copy className="size-[13px]" />}
+              </TooltipTrigger>
+              <TooltipContent>{card.type === "prompt" ? "Copy prompt" : "Copy link"}</TooltipContent>
+            </Tooltip>
           )}
-          <button
-            type="button"
-            title="Cycle size"
-            onClick={() => cycleSize(card.id)}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-tint-file"
-          >
-            <Scaling className="size-[13px] text-ink" />
-          </button>
-          <button
-            type="button"
-            title="Remove from board"
-            onClick={() => removeCard(card.id)}
-            className="flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-tint-file"
-          >
-            <Trash2 className="size-[13px] text-red-700" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => cycleSize(card.id)}
+                />
+              }
+            >
+              <Scaling className="size-[13px]" />
+            </TooltipTrigger>
+            <TooltipContent>Cycle size</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => removeCard(card.id)}
+                />
+              }
+            >
+              <Trash2 className="size-[13px] text-destructive" />
+            </TooltipTrigger>
+            <TooltipContent>Remove from board</TooltipContent>
+          </Tooltip>
         </div>
       )}
-    </div>
+    </CardUI>
   )
 }

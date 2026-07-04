@@ -3,6 +3,18 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { useBoard } from "@/store/board"
 import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "./card-view"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Separator } from "@/components/ui/separator"
+import {
+  Dialog,
+  DialogContent,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 const BREAKPOINT = 900
 
@@ -18,24 +30,24 @@ function useWindowWidth() {
 
 function MdPreview({ text }: { text: string }) {
   return (
-    <div className="text-[14.5px] leading-relaxed text-ink-soft">
+    <div className="text-[14.5px] leading-relaxed text-muted-foreground">
       {text.split("\n").map((ln, i) => {
         if (ln.startsWith("## "))
           return (
-            <h3 key={i} className="mt-4 mb-1.5 font-display text-[17px] font-semibold text-ink">
+            <h3 key={i} className="mt-4 mb-1.5 font-display text-[17px] font-semibold text-foreground">
               {ln.slice(3)}
             </h3>
           )
         if (ln.startsWith("# "))
           return (
-            <h2 key={i} className="mt-5 mb-2 font-display text-[21px] font-bold text-ink">
+            <h2 key={i} className="mt-5 mb-2 font-display text-[21px] font-bold text-foreground">
               {ln.slice(2)}
             </h2>
           )
         if (/^[-*] /.test(ln))
           return (
             <div key={i} className="my-0.5 flex gap-2">
-              <span className="text-cobalt">•</span>
+              <span className="text-primary">•</span>
               <span>{ln.slice(2)}</span>
             </div>
           )
@@ -43,7 +55,7 @@ function MdPreview({ text }: { text: string }) {
         if (num)
           return (
             <div key={i} className="my-0.5 flex gap-2">
-              <span className="tabular-nums text-cobalt">{num[1]}.</span>
+              <span className="tabular-nums text-primary">{num[1]}.</span>
               <span>{ln.replace(/^\d+\. /, "")}</span>
             </div>
           )
@@ -59,9 +71,8 @@ function MdPreview({ text }: { text: string }) {
 }
 
 /**
- * Generic card-focus container (PLAN.md v1): notes are the first tenant,
- * prompts reuse it, stacks will too. Modal at >=900px window, full-window below,
- * restyles live on resize without closing.
+ * Generic card-focus container: notes are the first tenant,
+ * prompts reuse it, stacks will too. Modal at >=900px window, full-window below.
  */
 export function FocusedCard() {
   const focusedId = useBoard((s) => s.focusedId)
@@ -105,127 +116,136 @@ export function FocusedCard() {
   const Icon = TYPE_ICON[card.type]
   const spaceLabel = spaces.find((s) => s.id === card.spaceId)?.label
 
-  return (
+  const editorContent = (
     <div
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) setFocused(null)
-      }}
       className={cn(
-        "fixed inset-0 z-40 flex items-center justify-center",
-        full ? "bg-paper" : "bg-ink/35 backdrop-blur-sm",
+        "flex flex-col overflow-hidden bg-background transition-all duration-200",
+        full
+          ? "h-full w-full rounded-none border-0"
+          : "h-[min(84vh,760px)] w-[min(85vw,920px)] rounded-2xl border border-border shadow-2xl shadow-foreground/25",
       )}
     >
-      <div
-        className={cn(
-          "flex flex-col overflow-hidden bg-white transition-all duration-200",
-          full
-            ? "h-full w-full rounded-none border-0"
-            : "h-[min(84vh,760px)] w-[min(85vw,920px)] rounded-2xl border border-hairline shadow-2xl shadow-ink/25",
+      {/* Header toolbar */}
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-3">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => setFocused(null)}
+        >
+          {full ? <ArrowLeft className="size-4" /> : <X className="size-4" />}
+        </Button>
+        <div className={cn("flex size-6.5 items-center justify-center rounded-lg border", TINT[card.type], EDGE[card.type])}>
+          <Icon className="size-3.5 text-foreground" />
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {spaceLabel} · {TYPE_LABEL[card.type]} · {full ? "Full window" : "Focused"}
+        </span>
+        {!isNote && (
+          <Badge variant="outline" className="h-4 rounded px-1.5 font-mono text-[9.5px] text-violet-700">
+            {card.data.model}
+          </Badge>
         )}
-      >
-        <div className="flex shrink-0 items-center gap-2 border-b border-hairline px-4 py-3">
-          <button
-            type="button"
-            title={full ? "Back to board" : "Close (Esc)"}
-            onClick={() => setFocused(null)}
-            className="flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-tint-file"
+        <div className="flex-1" />
+        {isNote ? (
+          <Button
+            variant={preview ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setPreview((p) => !p)}
           >
-            {full ? <ArrowLeft className="size-4 text-ink" /> : <X className="size-4 text-ink" />}
-          </button>
-          <div className={cn("flex size-6.5 items-center justify-center rounded-lg border", TINT[card.type], EDGE[card.type])}>
-            <Icon className="size-3.5 text-ink" />
-          </div>
-          <span className="text-xs text-mist">
-            {spaceLabel} · {TYPE_LABEL[card.type]} · {full ? "Full window" : "Focused"}
-          </span>
-          {!isNote && (
-            <span className="inline-flex h-4 items-center rounded border border-edge-prompt bg-white px-1.5 font-mono text-[9.5px] text-violet-700">
-              {card.data.model}
-            </span>
-          )}
-          <div className="flex-1" />
-          {isNote ? (
-            <button
-              type="button"
-              onClick={() => setPreview((p) => !p)}
-              className={cn(
-                "flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold",
-                preview ? "bg-cobalt-soft text-cobalt" : "text-ink hover:bg-tint-file",
-              )}
-            >
-              {preview ? (
-                <Fragment>
-                  <Pencil className="size-3.5" /> Edit
-                </Fragment>
-              ) : (
-                <Fragment>
-                  <Eye className="size-3.5" /> Preview
-                </Fragment>
-              )}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void navigator.clipboard?.writeText(body).catch(() => {})}
-              className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md bg-cobalt-soft px-2.5 text-[11.5px] font-semibold text-cobalt"
-            >
-              <Copy className="size-3.5" /> Copy
-            </button>
-          )}
-          {isModal && (
-            <button
-              type="button"
-              title={forceFull ? "Exit full window" : "Full window"}
-              onClick={() => setForceFull((f) => !f)}
-              className="flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-tint-file"
-            >
-              <Maximize2 className={cn("size-3.5", forceFull ? "text-cobalt" : "text-ink")} />
-            </button>
-          )}
-        </div>
-
-        {/* Prose column stays readable no matter how wide the surface gets. */}
-        <div className="flex flex-1 justify-center overflow-y-auto">
-          <div className="flex w-full max-w-[700px] flex-col px-7 pt-9 pb-16">
-            <input
-              value={card.title}
-              onChange={(e) => renameCard(card.id, e.target.value)}
-              placeholder={isNote ? "Untitled note" : "Untitled prompt"}
-              className="mb-3.5 w-full border-0 bg-transparent font-display text-[26px] font-bold text-ink outline-none"
-            />
-            {isNote && preview ? (
-              <MdPreview text={body} />
+            {preview ? (
+              <Fragment>
+                <Pencil className="size-3.5" /> Edit
+              </Fragment>
             ) : (
-              <textarea
-                ref={bodyRef}
-                value={body}
-                onChange={(e) =>
-                  patchData(card.id, isNote ? { markdown: e.target.value } : { body: e.target.value })
-                }
-                placeholder={
-                  isNote
-                    ? "Write in markdown — # headings, - lists…"
-                    : "Prompt body — use {variables} for fill-ins"
-                }
-                className={cn(
-                  "min-h-80 w-full flex-1 resize-none border-0 bg-transparent leading-relaxed outline-none",
-                  isNote ? "text-[14.5px] text-ink-soft" : "font-mono text-[13px] text-violet-950/80",
-                )}
-              />
+              <Fragment>
+                <Eye className="size-3.5" /> Preview
+              </Fragment>
             )}
-          </div>
-        </div>
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void navigator.clipboard?.writeText(body).catch(() => {})}
+          >
+            <Copy className="size-3.5" /> Copy
+          </Button>
+        )}
+        {isModal && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setForceFull((f) => !f)}
+          >
+            <Maximize2 className={cn("size-3.5", forceFull && "text-primary")} />
+          </Button>
+        )}
+      </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 border-t border-hairline px-4 py-2 text-[11px] text-mist">
-          <span>
-            {words} {words === 1 ? "word" : "words"}
-          </span>
-          <span>·</span>
-          <span>Saved to vault</span>
-          <div className="flex-1" />
-          <span>{isModal ? "Esc to close" : "Window under 900px — full-window mode"}</span>
+      {/* Prose column */}
+      <div className="flex flex-1 justify-center overflow-y-auto">
+        <div className="flex w-full max-w-[700px] flex-col px-7 pt-9 pb-16">
+          <Input
+            value={card.title}
+            onChange={(e) => renameCard(card.id, e.target.value)}
+            placeholder={isNote ? "Untitled note" : "Untitled prompt"}
+            className="mb-3.5 h-auto border-0 bg-transparent font-display text-[26px] font-bold text-foreground shadow-none focus-visible:ring-0 focus-visible:border-transparent"
+          />
+          {isNote && preview ? (
+            <MdPreview text={body} />
+          ) : (
+            <Textarea
+              ref={bodyRef}
+              value={body}
+              onChange={(e) =>
+                patchData(card.id, isNote ? { markdown: e.target.value } : { body: e.target.value })
+              }
+              placeholder={
+                isNote
+                  ? "Write in markdown — # headings, - lists…"
+                  : "Prompt body — use {variables} for fill-ins"
+              }
+              className={cn(
+                "min-h-80 w-full flex-1 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:border-transparent leading-relaxed",
+                isNote ? "text-[14.5px] text-muted-foreground" : "font-mono text-[13px] text-violet-950/80",
+              )}
+            />
+          )}
         </div>
       </div>
+
+      {/* Footer */}
+      <div className="flex shrink-0 items-center gap-2.5 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+        <span>
+          {words} {words === 1 ? "word" : "words"}
+        </span>
+        <Separator orientation="vertical" className="h-3" />
+        <span>Saved to vault</span>
+        <div className="flex-1" />
+        <span>{isModal ? "Esc to close" : "Window under 900px — full-window mode"}</span>
+      </div>
     </div>
+  )
+
+  // Full-window mode: render directly without Dialog
+  if (full) {
+    return (
+      <div className="fixed inset-0 z-40 flex items-center justify-center bg-background">
+        {editorContent}
+      </div>
+    )
+  }
+
+  // Modal mode: use shadcn Dialog
+  return (
+    <Dialog open onOpenChange={(open) => !open && setFocused(null)}>
+      <DialogPortal>
+        <DialogOverlay />
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <DialogTitle className="sr-only">{card.title || "Edit card"}</DialogTitle>
+          {editorContent}
+        </div>
+      </DialogPortal>
+    </Dialog>
   )
 }

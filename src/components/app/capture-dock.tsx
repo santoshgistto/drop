@@ -1,6 +1,5 @@
-import { Check, Clipboard, Pencil } from "lucide-react"
+import { Check, Pencil } from "lucide-react"
 import { Dock, DockItem, DockSeparator } from "@/components/motion/dock"
-import { cn } from "@/lib/utils"
 import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
@@ -40,21 +39,6 @@ export function CaptureDock() {
             {arrange ? <Check className="size-5 text-cobalt" /> : <Pencil className="size-5" />}
           </DockItem>
         </Dock>
-
-        <div
-          className={cn(
-            "flex items-center gap-1.5 rounded-xl border border-hairline bg-white/85 px-2.5 py-2",
-            "text-[10.5px] whitespace-nowrap text-mist backdrop-blur-xl",
-          )}
-        >
-          <Clipboard className="size-3" />
-          <span>
-            <kbd className="rounded border border-hairline bg-tint-file px-1 font-mono text-[10px]">
-              ⌘V
-            </kbd>{" "}
-            anywhere
-          </span>
-        </div>
       </div>
     </div>
   )
