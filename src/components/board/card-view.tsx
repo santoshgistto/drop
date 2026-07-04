@@ -63,7 +63,7 @@ function MediaThumb({ hue }: { hue: number }) {
     <svg
       viewBox="0 0 200 120"
       preserveAspectRatio="xMidYMid slice"
-      className="block h-full w-full rounded-xl"
+      className="block h-full w-full"
       aria-hidden="true"
     >
       <rect width="200" height="120" fill={`hsl(${hue} 32% 88%)`} />
@@ -165,7 +165,7 @@ export function CardView({ card }: { card: Card }) {
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         className={cn(
-          "relative h-full w-full overflow-hidden rounded-xl",
+          "relative h-full w-full overflow-hidden rounded-[var(--card-radius,0.75rem)]",
           arrange ? "cursor-grab" : "cursor-default",
         )}
       >
@@ -182,7 +182,7 @@ export function CardView({ card }: { card: Card }) {
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         className={cn(
-          "relative flex h-full w-full items-center gap-3 rounded-xl border px-4",
+          "relative flex h-full w-full items-center gap-3 border px-4", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
           "bg-card",
           arrange ? "cursor-grab" : "cursor-default",
@@ -218,7 +218,7 @@ export function CardView({ card }: { card: Card }) {
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         className={cn(
-          "relative flex h-full w-full flex-col rounded-xl border px-4 py-3.5",
+          "relative flex h-full w-full flex-col border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
           "bg-card",
           arrange ? "cursor-grab" : "cursor-default",
@@ -260,7 +260,7 @@ export function CardView({ card }: { card: Card }) {
         onMouseLeave={() => setHover(false)}
         onClick={() => openable && setFocused(card.id)}
         className={cn(
-          "relative flex h-full w-full flex-col rounded-xl border px-4 py-3.5",
+          "relative flex h-full w-full flex-col border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
           "bg-tint-note",
           openable ? "cursor-pointer" : arrange ? "cursor-grab" : "cursor-default",
@@ -292,7 +292,7 @@ export function CardView({ card }: { card: Card }) {
         onMouseLeave={() => setHover(false)}
         onClick={() => openable && setFocused(card.id)}
         className={cn(
-          "relative flex h-full w-full flex-col rounded-xl border px-4 py-3.5",
+          "relative flex h-full w-full flex-col border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
           "bg-tint-prompt",
           openable ? "cursor-pointer" : arrange ? "cursor-grab" : "cursor-default",
@@ -325,7 +325,7 @@ export function CardView({ card }: { card: Card }) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       className={cn(
-        "relative flex h-full w-full items-center gap-3 rounded-xl border px-4",
+        "relative flex h-full w-full items-center gap-3 border px-4", "rounded-[var(--card-radius,0.75rem)]",
         hover ? "border-border" : "border-border/50",
         "bg-card",
         arrange ? "cursor-grab" : "cursor-default",

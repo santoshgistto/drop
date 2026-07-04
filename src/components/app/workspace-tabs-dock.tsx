@@ -17,6 +17,7 @@ import {
   Heart,
   Lightbulb,
   Music,
+  Paintbrush,
   Palette,
   Pencil,
   Plane,
@@ -29,6 +30,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import type { CardType } from "@/lib/board/types"
+import { BG_PRESETS } from "@/lib/board/types"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -43,6 +45,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/expandable-tabs"
+import { RangeSlider } from "@/components/motion/range-slider"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
@@ -122,6 +125,9 @@ export function WorkspaceTabsDock() {
   const toggleArrange = useBoard((s) => s.toggleArrange)
   const showGrid = useBoard((s) => s.showGrid)
   const toggleGrid = useBoard((s) => s.toggleGrid)
+  const setSpaceBg = useBoard((s) => s.setSpaceBg)
+  const setSpaceGap = useBoard((s) => s.setSpaceGap)
+  const setSpaceCardRadius = useBoard((s) => s.setSpaceCardRadius)
 
   const [activeTab, setActiveTab] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
@@ -156,6 +162,9 @@ export function WorkspaceTabsDock() {
   }
 
   const ActiveIcon = activeSpace?.icon ?? Folder
+  const currentBg = activeSpace?.bgColor ?? ""
+  const currentGap = activeSpace?.gap ?? 14
+  const currentRadius = activeSpace?.cardRadius ?? 12
 
   const items: ExpandableTabsItem[] = [
     {
@@ -251,6 +260,102 @@ export function WorkspaceTabsDock() {
               <Pencil className="size-4" />
               Manage
             </Button>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "style",
+      label: "Style",
+      icon: <Paintbrush className="size-4" />,
+      content: (
+        <div className="flex w-[18rem] flex-col gap-3 p-1">
+          <div>
+            <div className="mb-2 text-xs font-medium text-muted-foreground">Background</div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {BG_PRESETS.map((preset) => {
+                const active = currentBg === preset.value
+                return (
+                  <Tooltip key={preset.label}>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => setSpaceBg(spaceId, preset.value)}
+                          className={cn(
+                            "flex size-10 items-center justify-center rounded-lg border-2 transition-colors",
+                            active ? "border-primary" : "border-transparent hover:border-border",
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              "size-7 rounded-md border border-border/40",
+                              !preset.value && "bg-background",
+                            )}
+                            style={preset.value ? { backgroundColor: preset.value } : undefined}
+                          />
+                        </button>
+                      }
+                    />
+                    <TooltipContent>{preset.label}</TooltipContent>
+                  </Tooltip>
+                )
+              })}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <label className="relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-transparent hover:border-border">
+                <div
+                  className="size-7 rounded-md border border-border/40"
+                  style={{ background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }}
+                />
+                <input
+                  type="color"
+                  value={currentBg || "#ffffff"}
+                  onChange={(e) => setSpaceBg(spaceId, e.target.value)}
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                />
+              </label>
+              <Input
+                value={currentBg}
+                onChange={(e) => setSpaceBg(spaceId, e.target.value)}
+                placeholder="#hex or name"
+                className="h-8 flex-1 font-mono text-xs"
+              />
+            </div>
+          </div>
+          <Separator />
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Card spacing</span>
+              <span className="font-mono text-[11px] text-muted-foreground">{currentGap}px</span>
+            </div>
+            <RangeSlider
+              value={currentGap}
+              onValueChange={(v) => setSpaceGap(spaceId, v)}
+              min={0}
+              max={40}
+              step={2}
+              showTicks={false}
+              aria-label="Card spacing"
+              className="h-8 rounded-lg"
+            />
+          </div>
+          <Separator />
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-xs font-medium text-muted-foreground">Card radius</span>
+              <span className="font-mono text-[11px] text-muted-foreground">{currentRadius}px</span>
+            </div>
+            <RangeSlider
+              value={currentRadius}
+              onValueChange={(v) => setSpaceCardRadius(spaceId, v)}
+              min={0}
+              max={24}
+              step={2}
+              showTicks={false}
+              aria-label="Card radius"
+              className="h-8 rounded-lg"
+            />
           </div>
         </div>
       ),

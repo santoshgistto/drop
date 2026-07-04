@@ -18,6 +18,9 @@ export function BentoBoard() {
   const showGrid = useBoard((s) => s.showGrid)
   const draftType = useBoard((s) => s.draftType)
   const applyLayout = useBoard((s) => s.applyLayout)
+  const space = useBoard((s) => s.spaces.find((sp) => sp.id === s.spaceId))
+  const spaceGap = space?.gap ?? GRID_MARGIN[0]
+  const cardRadius = space?.cardRadius ?? 12
 
   const elRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<GridStack | null>(null)
@@ -54,12 +57,11 @@ export function BentoBoard() {
     )
   }, [applyLayout])
 
-  // Single effect: init grid + sync items whenever visible/draftType/spaceId changes
+  // Single effect: init grid + sync items whenever visible/draftType/spaceId/gap changes
   useEffect(() => {
     const container = elRef.current
     if (!container) return
 
-    // Destroy previous grid if any
     if (gridRef.current) {
       gridRef.current.offAll()
       gridRef.current.destroy(false)
@@ -71,7 +73,7 @@ export function BentoBoard() {
       {
         column: GRID_COLS,
         cellHeight: GRID_ROW_HEIGHT,
-        margin: GRID_MARGIN[0] / 2,
+        margin: spaceGap / 2,
         float: false,
         animate: true,
         disableDrag: !arrange,
@@ -84,7 +86,6 @@ export function BentoBoard() {
     gridRef.current = g
     g.on("dragstop resizestop", syncToStore)
 
-    // Add all items
     const newPortals = new Map<string, HTMLDivElement>()
 
     const allItems: { id: string; x: number; y: number; w: number; h: number; noInteract?: boolean }[] = []
@@ -130,11 +131,9 @@ export function BentoBoard() {
       g.destroy(false)
       gridRef.current = null
     }
-    // Re-run whenever items or space changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, draftType, spaceId])
+  }, [visible, draftType, spaceId, spaceGap])
 
-  // Toggle drag/resize without re-init
   useEffect(() => {
     const g = gridRef.current
     if (!g) return
@@ -142,7 +141,6 @@ export function BentoBoard() {
     g.enableResize(arrange)
   }, [arrange])
 
-  // Build portals
   const portals: React.ReactNode[] = []
   if (draftType) {
     const root = portalMap.get(DRAFT_ID)
@@ -156,10 +154,10 @@ export function BentoBoard() {
   const hasContent = visible.length > 0 || !!draftType
 
   return (
-    <div className="relative px-5">
+    <div className="relative px-5" style={{ "--card-radius": `${cardRadius}px` } as React.CSSProperties}>
       {showGrid && (
         <div className="pointer-events-none absolute inset-0 z-0 px-5" aria-hidden>
-          <div className="flex h-full" style={{ gap: GRID_MARGIN[0] }}>
+          <div className="flex h-full" style={{ gap: spaceGap }}>
             {Array.from({ length: GRID_COLS }).map((_, i) => (
               <div
                 key={i}

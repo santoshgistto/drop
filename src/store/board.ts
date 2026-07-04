@@ -71,6 +71,9 @@ interface BoardState {
   setSpace: (id: string) => void
   addSpace: (label: string, icon?: import("lucide-react").LucideIcon) => void
   renameSpace: (id: string, label: string) => void
+  setSpaceBg: (id: string, bgColor: string) => void
+  setSpaceGap: (id: string, gap: number) => void
+  setSpaceCardRadius: (id: string, cardRadius: number) => void
   deleteSpace: (id: string) => void
   setQuery: (q: string) => void
   toggleArrange: () => void
@@ -269,6 +272,18 @@ export const useBoard = create<BoardState>((set, get) => ({
   renameSpace: (id, label) =>
     set((s) => ({
       spaces: s.spaces.map((sp) => (sp.id === id ? { ...sp, label } : sp)),
+    })),
+  setSpaceBg: (id, bgColor) =>
+    set((s) => ({
+      spaces: s.spaces.map((sp) => (sp.id === id ? { ...sp, bgColor: bgColor || undefined } : sp)),
+    })),
+  setSpaceGap: (id, gap) =>
+    set((s) => ({
+      spaces: s.spaces.map((sp) => (sp.id === id ? { ...sp, gap } : sp)),
+    })),
+  setSpaceCardRadius: (id, cardRadius) =>
+    set((s) => ({
+      spaces: s.spaces.map((sp) => (sp.id === id ? { ...sp, cardRadius } : sp)),
     })),
   deleteSpace: (id) =>
     set((s) => {

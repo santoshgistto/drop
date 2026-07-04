@@ -39,13 +39,13 @@
     min-height: 100px;
 }
 .grid-stack-item-content {
-    border-radius: 0.75rem;
+    border-radius: var(--card-radius, 0.75rem);
     overflow: visible !important;
 }
 .grid-stack-placeholder > .placeholder-content {
     background: var(--color-cobalt) !important;
     opacity: 0.08 !important;
-    border-radius: 0.75rem;
+    border-radius: var(--card-radius, 0.75rem);
     border: none !important;
 }
 .grid-stack-item.ui-draggable-dragging {

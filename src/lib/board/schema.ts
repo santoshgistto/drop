@@ -60,6 +60,9 @@ export const spaceMetaSchema = z.object({
   label: z.string().min(1),
   /** lucide icon name, mapped to a component in the renderer */
   icon: z.string().default("layout-grid"),
+  bgColor: z.string().optional(),
+  gap: z.number().optional(),
+  cardRadius: z.number().optional(),
 })
 export type SpaceMeta = z.infer<typeof spaceMetaSchema>
 

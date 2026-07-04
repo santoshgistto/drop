@@ -1,5 +1,5 @@
 import { Search } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { Spinner } from "@/components/ui/spinner"
 import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
 import { BentoBoard } from "@/components/board/bento-board"
@@ -103,8 +103,18 @@ export function App() {
     )
   }
 
+  const spaces = useBoard((s) => s.spaces)
+  const spaceId = useBoard((s) => s.spaceId)
+  const spaceBg = useMemo(
+    () => spaces.find((s) => s.id === spaceId)?.bgColor,
+    [spaces, spaceId],
+  )
+
   return (
-    <div className="flex h-svh flex-col bg-background">
+    <div
+      className="flex h-svh flex-col transition-colors duration-300"
+      style={{ backgroundColor: spaceBg || undefined }}
+    >
       <Header />
       <div className="flex-1 overflow-y-auto pt-2 pb-32">
         <BentoBoard />

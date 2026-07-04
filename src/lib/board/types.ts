@@ -58,7 +58,30 @@ export interface Space {
   id: string
   label: string
   icon: LucideIcon
+  bgColor?: string
+  gap?: number
+  cardRadius?: number
 }
+
+export const BG_PRESETS = [
+  { label: "Default", value: "" },
+  { label: "White", value: "#ffffff" },
+  { label: "Warm", value: "#F4F3EE" },
+  { label: "Cool", value: "#F0F2F5" },
+  { label: "Sand", value: "#F5F0E8" },
+  { label: "Mint", value: "#EEF5F0" },
+  { label: "Lavender", value: "#F2EFF5" },
+  { label: "Slate", value: "#E8EAED" },
+  { label: "Dark", value: "#1a1a1a" },
+  { label: "Charcoal", value: "#2a2a2a" },
+] as const
+
+export const GAP_PRESETS = [
+  { label: "Tight", value: 6 },
+  { label: "Default", value: 14 },
+  { label: "Relaxed", value: 22 },
+  { label: "Loose", value: 32 },
+] as const
 
 /** Named size presets used by the toolbar size-cycle. Free resize is also allowed in Arrange mode. */
 export const SIZE_PRESETS: ReadonlyArray<{ w: number; h: number; label: string }> = [

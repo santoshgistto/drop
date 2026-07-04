@@ -60,7 +60,14 @@ export function toVaultSnapshot(spaces: Space[], cards: Card[], name = "duju"): 
             return { ...base, type: "folder", data: c.data }
         }
       })
-      const meta: SpaceMeta = { id: space.id, label: space.label, icon: nameFromIcon(space.icon) }
+      const meta: SpaceMeta = {
+        id: space.id,
+        label: space.label,
+        icon: nameFromIcon(space.icon),
+        ...(space.bgColor ? { bgColor: space.bgColor } : {}),
+        ...(space.gap != null ? { gap: space.gap } : {}),
+        ...(space.cardRadius != null ? { cardRadius: space.cardRadius } : {}),
+      }
       return { meta, cards: serialized, content }
     }),
   }
@@ -72,6 +79,9 @@ export function fromVaultSnapshot(snapshot: VaultSnapshot): { spaces: Space[]; c
     id: s.meta.id,
     label: s.meta.label,
     icon: iconFromName(s.meta.icon),
+    ...(s.meta.bgColor ? { bgColor: s.meta.bgColor } : {}),
+    ...(s.meta.gap != null ? { gap: s.meta.gap } : {}),
+    ...(s.meta.cardRadius != null ? { cardRadius: s.meta.cardRadius } : {}),
   }))
 
   const cards: Card[] = []
