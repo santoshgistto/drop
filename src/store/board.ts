@@ -1,11 +1,14 @@
 import { toast } from "sonner"
 import { Folder } from "lucide-react"
 import { create } from "zustand"
-import type { Layout } from "react-grid-layout"
+
+type LayoutItem = { i: string; x: number; y: number; w: number; h: number }
+type Layout = LayoutItem[]
 import { SEED_CARDS, SEED_SPACES } from "@/lib/board/seed"
 import { fromVaultSnapshot, toVaultSnapshot } from "@/lib/board/serialize"
 import {
   domainOf,
+  GRID_COLS,
   isUrlText,
   SIZE_PRESETS,
   type Card,
@@ -13,6 +16,25 @@ import {
   type GridPos,
   type Space,
 } from "@/lib/board/types"
+
+/** Place new items at y: Infinity so the compactor fills gaps automatically.
+ *  Distribute x across columns using the count of existing cards. */
+function findNextPosition(cards: Card[], spaceId: string, w: number, h: number): { x: number; y: number } {
+  const spaceCards = cards.filter((c) => c.spaceId === spaceId)
+  if (spaceCards.length === 0) return { x: 0, y: 0 }
+  // Find the bottom of existing cards and place after
+  const maxY = spaceCards.reduce((max, c) => Math.max(max, c.grid.y + c.grid.h), 0)
+  // Try to fit horizontally first on the last row
+  const lastRowY = maxY - h
+  for (let x = 0; x <= GRID_COLS - w; x++) {
+    const overlaps = spaceCards.some(
+      (c) => c.grid.x < x + w && c.grid.x + c.grid.w > x && c.grid.y < lastRowY + h && c.grid.y + c.grid.h > lastRowY,
+    )
+    if (!overlaps) return { x, y: lastRowY }
+  }
+  // No space on last row, append below
+  return { x: 0, y: maxY }
+}
 
 let counter = 0
 const nid = () => `card_${Date.now().toString(36)}_${counter++}`
@@ -28,6 +50,7 @@ interface BoardState {
   spaceId: string
   query: string
   arrange: boolean
+  showGrid: boolean
   draftType: CardType | null
   focusedId: string | null
   hydrated: boolean
@@ -51,6 +74,7 @@ interface BoardState {
   deleteSpace: (id: string) => void
   setQuery: (q: string) => void
   toggleArrange: () => void
+  toggleGrid: () => void
   setFocused: (id: string | null) => void
   showToast: (msg: string) => void
 
@@ -130,6 +154,7 @@ export const useBoard = create<BoardState>((set, get) => ({
   spaceId: "dev",
   query: "",
   arrange: false,
+  showGrid: false,
   draftType: null,
   focusedId: null,
   hydrated: false,
@@ -255,6 +280,7 @@ export const useBoard = create<BoardState>((set, get) => ({
     }),
   setQuery: (query) => set({ query }),
   toggleArrange: () => set((s) => ({ arrange: !s.arrange, draftType: null })),
+  toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
   setFocused: (focusedId) => set({ focusedId }),
 
   showToast: (msg) => {
@@ -265,19 +291,22 @@ export const useBoard = create<BoardState>((set, get) => ({
   cancelDraft: () => set({ draftType: null }),
 
   commitDraft: (payload) => {
-    const { draftType, spaceId, spaces, showToast } = get()
+    const { draftType, spaceId, cards, spaces, showToast } = get()
     if (!draftType) return
-    const card = buildCard(draftType, spaceId, payload, { x: 0, y: 0, w: 2, h: 1 })
-    set((s) => ({ cards: [card, ...s.cards], draftType: null }))
+    const defaultH = draftType === "prompt" || draftType === "media" ? 2 : 1
+    const pos = findNextPosition(cards, spaceId, 2, defaultH)
+    const card = buildCard(draftType, spaceId, payload, { ...pos, w: 2, h: defaultH })
+    set((s) => ({ cards: [...s.cards, card], draftType: null }))
     const label = spaces.find((sp) => sp.id === spaceId)?.label
     showToast(`${card.type === "url" ? "Link" : card.type[0].toUpperCase() + card.type.slice(1)} saved to ${label}`)
   },
 
   addCaptured: (text) => {
-    const { spaceId, spaces, showToast } = get()
+    const { spaceId, cards, spaces, showToast } = get()
     const type: CardType = isUrlText(text) ? "url" : "note"
-    const card = buildCard(type, spaceId, { value: text }, { x: 0, y: 0, w: 2, h: 1 })
-    set((s) => ({ cards: [card, ...s.cards] }))
+    const pos = findNextPosition(cards, spaceId, 2, 1)
+    const card = buildCard(type, spaceId, { value: text }, { ...pos, w: 2, h: 1 })
+    set((s) => ({ cards: [...s.cards, card] }))
     const label = spaces.find((sp) => sp.id === spaceId)?.label
     showToast(`${type === "url" ? "Link" : "Note"} saved to ${label}`)
   },

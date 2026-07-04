@@ -3,7 +3,6 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/bricolage-grotesque";
-@import "react-grid-layout/css/styles.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -35,21 +34,29 @@
     --color-edge-folder: var(--duju-edge-folder);
 }
 
-/* RGL placeholder + resize handle, restyled to match the board */
-.react-grid-placeholder {
+/* Gridstack overrides */
+.grid-stack {
+    min-height: 100px;
+}
+.grid-stack-item-content {
+    border-radius: 1rem;
+    overflow: visible !important;
+}
+.grid-stack-placeholder > .placeholder-content {
     background: var(--color-cobalt) !important;
     opacity: 0.12 !important;
     border-radius: 1rem;
+    border: none !important;
 }
-.react-grid-item > .react-resizable-handle {
+.grid-stack-item.ui-draggable-dragging {
+    z-index: 20;
+}
+.grid-stack-item > .ui-resizable-handle {
     opacity: 0;
     transition: opacity 140ms ease;
 }
-.react-grid-item:hover > .react-resizable-handle {
+.grid-stack-item:hover > .ui-resizable-handle {
     opacity: 0.6;
-}
-.react-grid-item.react-draggable-dragging {
-    z-index: 20;
 }
 
 

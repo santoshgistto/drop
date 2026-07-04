@@ -12,6 +12,7 @@ import {
   Gamepad2,
   Globe,
   GraduationCap,
+  Grid3x3,
   HardDrive,
   Heart,
   Lightbulb,
@@ -31,6 +32,7 @@ import type { CardType } from "@/lib/board/types"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import {
   Dialog,
   DialogContent,
@@ -118,6 +120,8 @@ export function WorkspaceTabsDock() {
   const cancelDraft = useBoard((s) => s.cancelDraft)
   const arrange = useBoard((s) => s.arrange)
   const toggleArrange = useBoard((s) => s.toggleArrange)
+  const showGrid = useBoard((s) => s.showGrid)
+  const toggleGrid = useBoard((s) => s.toggleGrid)
 
   const [activeTab, setActiveTab] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
@@ -289,17 +293,34 @@ export function WorkspaceTabsDock() {
             }}
           />
         </div>
-        <button
-          type="button"
-          onClick={toggleArrange}
-          style={{ width: 54, height: 54 }}
-          className={cn(
-            "pointer-events-auto flex shrink-0 items-center justify-center rounded-2xl border border-border bg-card/80 shadow-2xl backdrop-blur-xl transition-colors",
-            arrange ? "text-primary" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {arrange ? <Check className="size-4" /> : <Pencil className="size-4" />}
-        </button>
+        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border bg-card/80 p-1 shadow-2xl backdrop-blur-xl">
+          <Tooltip>
+            <TooltipTrigger render={
+              <Button
+                variant={showGrid ? "secondary" : "ghost"}
+                size="icon-lg"
+                className="rounded-xl"
+                onClick={toggleGrid}
+              />
+            }>
+              <Grid3x3 className="size-4" />
+            </TooltipTrigger>
+            <TooltipContent side="top">Toggle grid</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger render={
+              <Button
+                variant={arrange ? "secondary" : "ghost"}
+                size="icon-lg"
+                className="rounded-xl"
+                onClick={toggleArrange}
+              />
+            }>
+              {arrange ? <Check className="size-4" /> : <Pencil className="size-4" />}
+            </TooltipTrigger>
+            <TooltipContent side="top">{arrange ? "Done arranging" : "Arrange cards"}</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
       <Dialog open={manageOpen} onOpenChange={setManageOpen}>

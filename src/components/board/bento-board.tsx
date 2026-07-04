@@ -1,12 +1,8 @@
 import { LayoutGrid } from "lucide-react"
-import { useMemo } from "react"
-import {
-  GridLayout,
-  useContainerWidth,
-  verticalCompactor,
-  type Layout,
-  type LayoutItem,
-} from "react-grid-layout"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { GridStack, type GridStackNode } from "gridstack"
+import "gridstack/dist/gridstack.min.css"
 import { GRID_COLS, GRID_MARGIN, GRID_ROW_HEIGHT } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { CardView } from "./card-view"
@@ -14,26 +10,26 @@ import { DraftCard } from "./draft-card"
 
 const DRAFT_ID = "__draft__"
 
-/**
- * The only component that talks to react-grid-layout.
- * Everything else sees cards + callbacks — swap the engine here if we ever need to.
- */
 export function BentoBoard() {
   const cards = useBoard((s) => s.cards)
   const spaceId = useBoard((s) => s.spaceId)
   const query = useBoard((s) => s.query)
   const arrange = useBoard((s) => s.arrange)
+  const showGrid = useBoard((s) => s.showGrid)
   const draftType = useBoard((s) => s.draftType)
   const applyLayout = useBoard((s) => s.applyLayout)
 
-  const { width, containerRef, mounted } = useContainerWidth()
+  const elRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<GridStack | null>(null)
+  const lockRef = useRef(false)
+  const [portalMap, setPortalMap] = useState(new Map<string, HTMLDivElement>())
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     return cards.filter((c) => {
       if (c.spaceId !== spaceId) return false
       if (!q) return true
-      const haystack = [
+      return [
         c.title,
         c.type === "url" ? `${c.data.url} ${c.data.note ?? ""}` : "",
         c.type === "note" ? c.data.markdown : "",
@@ -42,75 +38,148 @@ export function BentoBoard() {
       ]
         .join(" ")
         .toLowerCase()
-      return haystack.includes(q)
+        .includes(q)
     })
   }, [cards, spaceId, query])
 
-  const layout = useMemo<Layout>(() => {
-    const items: LayoutItem[] = visible.map((c) => ({
-      i: c.id,
-      x: c.grid.x,
-      y: c.grid.y,
-      w: c.grid.w,
-      h: c.grid.h,
-      minW: 2,
-      minH: 1,
-    }))
+  const syncToStore = useCallback(() => {
+    if (lockRef.current) return
+    const g = gridRef.current
+    if (!g) return
+    const nodes = g.save(false) as GridStackNode[]
+    applyLayout(
+      nodes
+        .filter((n) => n.id && n.id !== DRAFT_ID)
+        .map((n) => ({ i: n.id!, x: n.x ?? 0, y: n.y ?? 0, w: n.w ?? 2, h: n.h ?? 1 })),
+    )
+  }, [applyLayout])
+
+  // Single effect: init grid + sync items whenever visible/draftType/spaceId changes
+  useEffect(() => {
+    const container = elRef.current
+    if (!container) return
+
+    // Destroy previous grid if any
+    if (gridRef.current) {
+      gridRef.current.offAll()
+      gridRef.current.destroy(false)
+      gridRef.current = null
+    }
+    container.innerHTML = ""
+
+    const g = GridStack.init(
+      {
+        column: GRID_COLS,
+        cellHeight: GRID_ROW_HEIGHT,
+        margin: GRID_MARGIN[0] / 2,
+        float: false,
+        animate: true,
+        disableDrag: !arrange,
+        disableResize: !arrange,
+        minRow: 1,
+        auto: false,
+      },
+      container,
+    )
+    gridRef.current = g
+    g.on("dragstop resizestop", syncToStore)
+
+    // Add all items
+    const newPortals = new Map<string, HTMLDivElement>()
+
+    const allItems: { id: string; x: number; y: number; w: number; h: number; noInteract?: boolean }[] = []
     if (draftType) {
-      items.unshift({
-        i: DRAFT_ID,
-        x: 0,
-        y: 0,
-        w: 2,
-        h: draftType === "prompt" ? 2 : draftType === "note" ? 1 : 1,
+      allItems.push({ id: DRAFT_ID, x: 0, y: 0, w: 2, h: draftType === "prompt" ? 2 : 1, noInteract: true })
+    }
+    for (const c of visible) {
+      allItems.push({ id: c.id, ...c.grid })
+    }
+
+    for (const item of allItems) {
+      const portalRoot = document.createElement("div")
+      portalRoot.style.cssText = "width:100%;height:100%"
+
+      const itemEl = document.createElement("div")
+      itemEl.className = "grid-stack-item"
+      const contentEl = document.createElement("div")
+      contentEl.className = "grid-stack-item-content"
+      contentEl.style.overflow = "visible"
+      contentEl.appendChild(portalRoot)
+      itemEl.appendChild(contentEl)
+
+      container.appendChild(itemEl)
+      g.makeWidget(itemEl, {
+        id: item.id,
+        x: item.x,
+        y: item.y,
+        w: item.w,
+        h: item.h,
         minW: 2,
         minH: 1,
-        isDraggable: false,
-        isResizable: false,
+        noMove: item.noInteract,
+        noResize: item.noInteract,
       })
-    }
-    return items
-  }, [visible, draftType])
 
-  if (visible.length === 0 && !draftType) {
-    return (
-      <div className="mx-5 flex flex-col items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-hairline bg-white/50 px-5 py-14">
-        <LayoutGrid className="size-5 text-mist" />
-        <div className="font-display text-[15px] font-semibold text-ink">Nothing here yet</div>
-        <div className="text-xs text-mist">Pick a card type from the dock below, or just paste.</div>
-      </div>
-    )
+      newPortals.set(item.id, portalRoot)
+    }
+
+    setPortalMap(newPortals)
+
+    return () => {
+      g.offAll()
+      g.destroy(false)
+      gridRef.current = null
+    }
+    // Re-run whenever items or space changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, draftType, spaceId])
+
+  // Toggle drag/resize without re-init
+  useEffect(() => {
+    const g = gridRef.current
+    if (!g) return
+    g.enableMove(arrange)
+    g.enableResize(arrange)
+  }, [arrange])
+
+  // Build portals
+  const portals: React.ReactNode[] = []
+  if (draftType) {
+    const root = portalMap.get(DRAFT_ID)
+    if (root) portals.push(createPortal(<DraftCard type={draftType} />, root, DRAFT_ID))
+  }
+  for (const card of visible) {
+    const root = portalMap.get(card.id)
+    if (root) portals.push(createPortal(<CardView card={card} />, root, card.id))
   }
 
+  const hasContent = visible.length > 0 || !!draftType
+
   return (
-    <div ref={containerRef} className="px-5">
-      {mounted && (
-        <GridLayout
-          width={width}
-          layout={layout}
-          gridConfig={{
-            cols: GRID_COLS,
-            rowHeight: GRID_ROW_HEIGHT,
-            margin: GRID_MARGIN,
-            containerPadding: [0, 0],
-          }}
-          dragConfig={{ enabled: arrange, cancel: "input, textarea, button, .no-drag" }}
-          resizeConfig={{ enabled: arrange }}
-          compactor={verticalCompactor}
-          onLayoutChange={(next) => applyLayout(next.filter((l) => l.i !== DRAFT_ID))}
-        >
-          {draftType && (
-            <div key={DRAFT_ID}>
-              <DraftCard type={draftType} />
-            </div>
-          )}
-          {visible.map((card) => (
-            <div key={card.id}>
-              <CardView card={card} />
-            </div>
-          ))}
-        </GridLayout>
+    <div className="relative px-5">
+      {showGrid && (
+        <div className="pointer-events-none absolute inset-0 z-0 px-5" aria-hidden>
+          <div className="flex h-full" style={{ gap: GRID_MARGIN[0] }}>
+            {Array.from({ length: GRID_COLS }).map((_, i) => (
+              <div
+                key={i}
+                className="h-full flex-1 rounded-lg border border-dashed border-border/40 bg-muted/20"
+              />
+            ))}
+          </div>
+        </div>
       )}
+      {!hasContent && (
+        <div className="flex flex-col items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-border bg-muted/30 px-5 py-14">
+          <LayoutGrid className="size-5 text-muted-foreground" />
+          <div className="font-display text-[15px] font-semibold text-foreground">Nothing here yet</div>
+          <div className="text-xs text-muted-foreground">
+            Pick a card type from the dock below, or just paste.
+          </div>
+        </div>
+      )}
+      <div ref={elRef} className="grid-stack" style={{ display: hasContent ? undefined : "none" }} />
+      {portals}
     </div>
   )
 }
