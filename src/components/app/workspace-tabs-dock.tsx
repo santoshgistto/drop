@@ -1,14 +1,17 @@
+"use client"
+
 import { useMemo, useState } from "react"
 import {
   BookOpen,
   Camera,
-  ChevronsUpDown,
+  ChevronRight,
   Coffee,
   Dumbbell,
   Folder,
   Gamepad2,
   Globe,
   GraduationCap,
+  HardDrive,
   Heart,
   Lightbulb,
   Music,
@@ -21,9 +24,9 @@ import {
   Star,
   Terminal,
   Trash2,
-  Zap,
   type LucideIcon,
 } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -33,18 +36,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
+import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/expandable-tabs"
+import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { useBoard } from "@/store/board"
 
@@ -59,7 +53,6 @@ const SPACE_ICONS: { icon: LucideIcon; label: string }[] = [
   { icon: Globe, label: "Globe" },
   { icon: Heart, label: "Heart" },
   { icon: Star, label: "Star" },
-  { icon: Zap, label: "Zap" },
   { icon: Coffee, label: "Coffee" },
   { icon: GraduationCap, label: "Study" },
   { icon: Gamepad2, label: "Games" },
@@ -69,7 +62,41 @@ const SPACE_ICONS: { icon: LucideIcon; label: string }[] = [
   { icon: Dumbbell, label: "Fitness" },
 ]
 
-export function SpaceDock() {
+function PanelRow({
+  icon: Icon,
+  label,
+  detail,
+  active = false,
+  onClick,
+}: {
+  icon: LucideIcon
+  label: string
+  detail?: string
+  active?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+        active ? "bg-primary/8 text-foreground" : "hover:bg-muted text-foreground",
+      )}
+    >
+      <div className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background">
+        <Icon className="size-4 text-muted-foreground" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{label}</div>
+        {detail ? <div className="truncate text-xs text-muted-foreground">{detail}</div> : null}
+      </div>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  )
+}
+
+export function WorkspaceTabsDock() {
   const spaces = useBoard((s) => s.spaces)
   const cards = useBoard((s) => s.cards)
   const spaceId = useBoard((s) => s.spaceId)
@@ -77,7 +104,12 @@ export function SpaceDock() {
   const addSpace = useBoard((s) => s.addSpace)
   const renameSpace = useBoard((s) => s.renameSpace)
   const deleteSpace = useBoard((s) => s.deleteSpace)
+  const vaultPath = useBoard((s) => s.vaultPath)
+  const vaultName = useBoard((s) => s.vaultName)
+  const renameVault = useBoard((s) => s.renameVault)
+  const switchVault = useBoard((s) => s.switchVault)
 
+  const [activeTab, setActiveTab] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
   const [newSpaceOpen, setNewSpaceOpen] = useState(false)
   const [renameSpaceId, setRenameSpaceId] = useState<string | null>(null)
@@ -85,79 +117,142 @@ export function SpaceDock() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [newSpaceName, setNewSpaceName] = useState("")
   const [newSpaceIcon, setNewSpaceIcon] = useState<LucideIcon>(Folder)
+  const [renameVaultOpen, setRenameVaultOpen] = useState(false)
+  const [draftVaultName, setDraftVaultName] = useState("")
 
   const counts = useMemo(() => {
     const map: Record<string, number> = {}
     for (const card of cards) map[card.spaceId] = (map[card.spaceId] ?? 0) + 1
     return map
   }, [cards])
+
   const activeSpace = spaces.find((space) => space.id === spaceId) ?? spaces[0]
-  const ActiveIcon = activeSpace?.icon ?? Folder
-  const activeCount = activeSpace ? counts[activeSpace.id] ?? 0 : 0
 
   const openNewSpace = () => {
+    setActiveTab(null)
     setNewSpaceName("")
     setNewSpaceIcon(Folder)
     setNewSpaceOpen(true)
   }
 
+  const openRenameVault = () => {
+    setActiveTab(null)
+    setDraftVaultName(vaultName)
+    setRenameVaultOpen(true)
+  }
+
+  const items: ExpandableTabsItem[] = [
+    {
+      id: "spaces",
+      label: activeSpace?.label ?? "Spaces",
+      icon: <Folder className="size-4" />,
+      content: (
+        <div className="flex w-[18rem] flex-col gap-1">
+          <div className="px-3 pb-1 text-xs font-medium text-muted-foreground">Spaces</div>
+          {spaces.map((space) => {
+            const Icon = space.icon
+            const active = space.id === spaceId
+            const count = counts[space.id] ?? 0
+            return (
+              <button
+                key={space.id}
+                type="button"
+                onClick={() => {
+                  setSpace(space.id)
+                  setActiveTab(null)
+                }}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+                  active ? "bg-primary/8 text-foreground" : "hover:bg-muted text-foreground",
+                )}
+              >
+                <div className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background">
+                  <Icon className="size-4 text-muted-foreground" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{space.label}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {count} {count === 1 ? "card" : "cards"}
+                  </div>
+                </div>
+                {active ? <Badge variant="secondary">Current</Badge> : null}
+              </button>
+            )
+          })}
+          <Separator className="my-1" />
+          <div className="flex gap-2 px-2 pb-1">
+            <Button variant="outline" className="flex-1 rounded-xl" onClick={openNewSpace}>
+              <Plus className="size-4" />
+              New
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1 rounded-xl"
+              onClick={() => {
+                setActiveTab(null)
+                setManageOpen(true)
+              }}
+            >
+              <Pencil className="size-4" />
+              Manage
+            </Button>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "vault",
+      label: "Vault",
+      icon: <HardDrive className="size-4" />,
+      content: (
+        <div className="flex w-[18rem] flex-col gap-2">
+          <div className="rounded-2xl border border-border bg-background/80 px-3 py-3">
+            <div className="text-sm font-medium text-foreground">{vaultName}</div>
+            <div className="mt-1 text-xs text-muted-foreground" title={vaultPath ?? undefined}>
+              {cards.length} items
+              {vaultPath ? ` · ${vaultPath.split("/").slice(-2).join("/")}` : " · on this Mac"}
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <PanelRow
+              icon={Pencil}
+              label="Rename vault"
+              detail="Update the vault name on disk"
+              onClick={openRenameVault}
+            />
+            <PanelRow
+              icon={HardDrive}
+              label="Switch vault"
+              detail="Open another vault folder"
+              onClick={() => {
+                setActiveTab(null)
+                void switchVault()
+              }}
+            />
+          </div>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <>
-      <div className="flex max-w-[min(72vw,860px)] items-center gap-1 rounded-2xl border border-border bg-card/80 px-1.5 py-1 shadow-2xl backdrop-blur-xl">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                className="h-11 min-w-[220px] max-w-[min(56vw,320px)] justify-start rounded-xl px-3 text-left"
-              />
-            }
-          >
-            <ActiveIcon className="size-4 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{activeSpace?.label ?? "Space"}</div>
-              <div className="text-[11px] text-muted-foreground">
-                {activeCount} {activeCount === 1 ? "card" : "cards"}
-              </div>
-            </div>
-            <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-72">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Switch space</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={spaceId} onValueChange={setSpace}>
-                {spaces.map((space) => {
-                  const Icon = space.icon
-                  const count = counts[space.id] ?? 0
-
-                  return (
-                    <DropdownMenuRadioItem key={space.id} value={space.id}>
-                      <Icon className="size-4" />
-                      <span className="min-w-0 flex-1 truncate">{space.label}</span>
-                      <span className="text-xs text-muted-foreground">{count}</span>
-                    </DropdownMenuRadioItem>
-                  )
-                })}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={openNewSpace}>
-              <Plus className="size-4" />
-              New space
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setManageOpen(true)}>
-              <Pencil className="size-4" />
-              Manage spaces
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="pointer-events-none fixed bottom-5 left-4 z-30 md:left-5">
+        <div className="pointer-events-auto">
+          <ExpandableTabs
+            items={items}
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="border-border bg-card/88 shadow-2xl backdrop-blur-xl"
+          />
+        </div>
       </div>
 
       <Dialog open={manageOpen} onOpenChange={setManageOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Manage spaces</DialogTitle>
-            <DialogDescription>Switch, rename, or remove spaces from the dock area.</DialogDescription>
+            <DialogDescription>Switch, rename, or remove spaces from the workspace dock.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             {spaces.map((space) => {
@@ -224,13 +319,7 @@ export function SpaceDock() {
             })}
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setManageOpen(false)
-                openNewSpace()
-              }}
-            >
+            <Button variant="outline" onClick={openNewSpace}>
               <Plus className="size-4" />
               New space
             </Button>
@@ -348,6 +437,41 @@ export function SpaceDock() {
               }}
             >
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={renameVaultOpen} onOpenChange={setRenameVaultOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Rename vault</DialogTitle>
+            <DialogDescription>Renames the vault folder on disk as well.</DialogDescription>
+          </DialogHeader>
+          <Input
+            value={draftVaultName}
+            onChange={(e) => setDraftVaultName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && draftVaultName.trim()) {
+                setRenameVaultOpen(false)
+                void renameVault(draftVaultName)
+              }
+            }}
+            placeholder="Vault name"
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameVaultOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!draftVaultName.trim()}
+              onClick={() => {
+                setRenameVaultOpen(false)
+                void renameVault(draftVaultName)
+              }}
+            >
+              Rename
             </Button>
           </DialogFooter>
         </DialogContent>

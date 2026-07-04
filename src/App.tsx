@@ -3,6 +3,7 @@ import { useEffect } from "react"
 import { Spinner } from "@/components/ui/spinner"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CaptureDock } from "@/components/app/capture-dock"
+import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
 import { BentoBoard } from "@/components/board/bento-board"
 import { FocusedCard } from "@/components/board/focused-card"
 import { VaultSetup } from "@/components/app/vault-setup"
@@ -95,6 +96,7 @@ export function App() {
           <BentoBoard />
         </div>
       </SidebarInset>
+      <WorkspaceTabsDock />
       <CaptureDock />
       <FocusedCard />
       <Toaster position="bottom-center" offset={{ bottom: 96 }} mobileOffset={{ bottom: 96 }} />
