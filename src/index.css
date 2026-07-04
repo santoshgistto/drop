@@ -9,30 +9,30 @@
 
 /* ------------------------------------------------------------- duju tokens
    Paper-desk surface, ink text, cobalt accent, one tint+edge pair per card
-   type. Kept alongside the shadcn tokens so ui/* components keep working. */
+   type. Uses CSS vars for dark mode support. */
 @theme {
     --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif;
 
-    --color-paper: #F4F3EE;
-    --color-ink: #22211C;
-    --color-ink-soft: #5C594E;
-    --color-mist: #8B8779;
-    --color-hairline: #E5E3D9;
-    --color-cobalt: #2E49E6;
-    --color-cobalt-soft: #EBEEFF;
+    --color-paper: var(--duju-paper);
+    --color-ink: var(--duju-ink);
+    --color-ink-soft: var(--duju-ink-soft);
+    --color-mist: var(--duju-mist);
+    --color-hairline: var(--duju-hairline);
+    --color-cobalt: var(--duju-cobalt);
+    --color-cobalt-soft: var(--duju-cobalt-soft);
 
-    --color-tint-url: #EEF3FF;
-    --color-edge-url: #C7D6FF;
-    --color-tint-note: #FFF7E3;
-    --color-edge-note: #F0DFA8;
-    --color-tint-prompt: #F4EEFF;
-    --color-edge-prompt: #DCCBFA;
-    --color-tint-file: #F0EFEA;
-    --color-edge-file: #DBD9CF;
-    --color-tint-media: #E8F0EA;
-    --color-edge-media: #C3D9C9;
-    --color-tint-folder: #FDF0E2;
-    --color-edge-folder: #EFCFA4;
+    --color-tint-url: var(--duju-tint-url);
+    --color-edge-url: var(--duju-edge-url);
+    --color-tint-note: var(--duju-tint-note);
+    --color-edge-note: var(--duju-edge-note);
+    --color-tint-prompt: var(--duju-tint-prompt);
+    --color-edge-prompt: var(--duju-edge-prompt);
+    --color-tint-file: var(--duju-tint-file);
+    --color-edge-file: var(--duju-edge-file);
+    --color-tint-media: var(--duju-tint-media);
+    --color-edge-media: var(--duju-edge-media);
+    --color-tint-folder: var(--duju-tint-folder);
+    --color-edge-folder: var(--duju-edge-folder);
 }
 
 /* RGL placeholder + resize handle, restyled to match the board */
@@ -97,6 +97,26 @@
 }
 
 :root {
+    --duju-paper: #F4F3EE;
+    --duju-ink: #22211C;
+    --duju-ink-soft: #5C594E;
+    --duju-mist: #8B8779;
+    --duju-hairline: #E5E3D9;
+    --duju-cobalt: #2E49E6;
+    --duju-cobalt-soft: #EBEEFF;
+    --duju-tint-url: #EEF3FF;
+    --duju-edge-url: #C7D6FF;
+    --duju-tint-note: #FFF7E3;
+    --duju-edge-note: #F0DFA8;
+    --duju-tint-prompt: #F4EEFF;
+    --duju-edge-prompt: #DCCBFA;
+    --duju-tint-file: #F0EFEA;
+    --duju-edge-file: #DBD9CF;
+    --duju-tint-media: #E8F0EA;
+    --duju-edge-media: #C3D9C9;
+    --duju-tint-folder: #FDF0E2;
+    --duju-edge-folder: #EFCFA4;
+
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -132,6 +152,26 @@
 }
 
 .dark {
+    --duju-paper: #1a1a1a;
+    --duju-ink: #e8e6e1;
+    --duju-ink-soft: #b5b0a6;
+    --duju-mist: #8b8779;
+    --duju-hairline: #2e2d2a;
+    --duju-cobalt: #6b82f7;
+    --duju-cobalt-soft: #1e2254;
+    --duju-tint-url: #1a2240;
+    --duju-edge-url: #2a3a6b;
+    --duju-tint-note: #2a2418;
+    --duju-edge-note: #4a3f24;
+    --duju-tint-prompt: #221a30;
+    --duju-edge-prompt: #3d2d5e;
+    --duju-tint-file: #222220;
+    --duju-edge-file: #3a3a35;
+    --duju-tint-media: #1a2420;
+    --duju-edge-media: #2a3e32;
+    --duju-tint-folder: #2a2218;
+    --duju-edge-folder: #4a3820;
+
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);

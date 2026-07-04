@@ -8,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider defaultTheme="light">
+    <ThemeProvider>
       <TooltipProvider>
         <App />
       </TooltipProvider>
