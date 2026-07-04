@@ -12,16 +12,15 @@ import {
   Gamepad2,
   Globe,
   GraduationCap,
-  Grid3x3,
   HardDrive,
   Heart,
   Lightbulb,
   Music,
-  Paintbrush,
   Palette,
   Pencil,
   Plane,
   Plus,
+  Settings2,
   ShoppingBag,
   Sparkles,
   Star,
@@ -123,8 +122,6 @@ export function WorkspaceTabsDock() {
   const cancelDraft = useBoard((s) => s.cancelDraft)
   const arrange = useBoard((s) => s.arrange)
   const toggleArrange = useBoard((s) => s.toggleArrange)
-  const showGrid = useBoard((s) => s.showGrid)
-  const toggleGrid = useBoard((s) => s.toggleGrid)
   const setSpaceBg = useBoard((s) => s.setSpaceBg)
   const setSpaceGap = useBoard((s) => s.setSpaceGap)
   const setSpaceCardRadius = useBoard((s) => s.setSpaceCardRadius)
@@ -266,10 +263,22 @@ export function WorkspaceTabsDock() {
     },
     {
       id: "style",
-      label: "Style",
-      icon: <Paintbrush className="size-4" />,
+      label: "Settings",
+      icon: <Settings2 className="size-4" />,
       content: (
         <div className="flex w-[18rem] flex-col gap-3 p-1">
+          <div onPointerDown={(e) => e.stopPropagation()}>
+            <Button
+              variant={arrange ? "secondary" : "outline"}
+              size="sm"
+              className="w-full gap-1.5 rounded-lg"
+              onClick={toggleArrange}
+            >
+              {arrange ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
+              {arrange ? "Done arranging" : "Arrange cards"}
+            </Button>
+          </div>
+          <Separator />
           <div>
             <div className="mb-2 text-xs font-medium text-muted-foreground">Background</div>
             <div className="grid grid-cols-5 gap-1.5">
@@ -388,7 +397,7 @@ export function WorkspaceTabsDock() {
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex items-end justify-center gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex items-end justify-center px-4">
         <div className="pointer-events-auto">
           <ExpandableTabs
             items={items}
@@ -397,34 +406,6 @@ export function WorkspaceTabsDock() {
               setActiveTab(id)
             }}
           />
-        </div>
-        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border bg-card/80 p-1 shadow-2xl backdrop-blur-xl">
-          <Tooltip>
-            <TooltipTrigger render={
-              <Button
-                variant={showGrid ? "secondary" : "ghost"}
-                size="icon-lg"
-                className="rounded-xl"
-                onClick={toggleGrid}
-              />
-            }>
-              <Grid3x3 className="size-4" />
-            </TooltipTrigger>
-            <TooltipContent side="top">Toggle grid</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger render={
-              <Button
-                variant={arrange ? "secondary" : "ghost"}
-                size="icon-lg"
-                className="rounded-xl"
-                onClick={toggleArrange}
-              />
-            }>
-              {arrange ? <Check className="size-4" /> : <Pencil className="size-4" />}
-            </TooltipTrigger>
-            <TooltipContent side="top">{arrange ? "Done arranging" : "Arrange cards"}</TooltipContent>
-          </Tooltip>
         </div>
       </div>
 

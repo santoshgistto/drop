@@ -1,5 +1,5 @@
 import { Search } from "lucide-react"
-import { useEffect, useMemo } from "react"
+import { useEffect } from "react"
 import { Spinner } from "@/components/ui/spinner"
 import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
 import { BentoBoard } from "@/components/board/bento-board"
@@ -85,6 +85,10 @@ export function App() {
   }, [hydrate])
 
   const needsVaultSetup = useBoard((s) => s.needsVaultSetup)
+  const spaceBg = useBoard((s) => {
+    const space = s.spaces.find((sp) => sp.id === s.spaceId)
+    return space?.bgColor
+  })
 
   if (!hydrated) {
     return (
@@ -102,13 +106,6 @@ export function App() {
       </>
     )
   }
-
-  const spaces = useBoard((s) => s.spaces)
-  const spaceId = useBoard((s) => s.spaceId)
-  const spaceBg = useMemo(
-    () => spaces.find((s) => s.id === spaceId)?.bgColor,
-    [spaces, spaceId],
-  )
 
   return (
     <div

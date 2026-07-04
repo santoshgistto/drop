@@ -15,7 +15,6 @@ export function BentoBoard() {
   const spaceId = useBoard((s) => s.spaceId)
   const query = useBoard((s) => s.query)
   const arrange = useBoard((s) => s.arrange)
-  const showGrid = useBoard((s) => s.showGrid)
   const draftType = useBoard((s) => s.draftType)
   const applyLayout = useBoard((s) => s.applyLayout)
   const space = useBoard((s) => s.spaces.find((sp) => sp.id === s.spaceId))
@@ -155,18 +154,6 @@ export function BentoBoard() {
 
   return (
     <div className="relative px-5" style={{ "--card-radius": `${cardRadius}px` } as React.CSSProperties}>
-      {showGrid && (
-        <div className="pointer-events-none absolute inset-0 z-0 px-5" aria-hidden>
-          <div className="flex h-full" style={{ gap: spaceGap }}>
-            {Array.from({ length: GRID_COLS }).map((_, i) => (
-              <div
-                key={i}
-                className="h-full flex-1 rounded-lg border border-dashed border-border/40 bg-muted/20"
-              />
-            ))}
-          </div>
-        </div>
-      )}
       {!hasContent && (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 px-5 py-16">
           <LayoutGrid className="size-4 text-muted-foreground/60" />
