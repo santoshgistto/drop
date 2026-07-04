@@ -44,6 +44,7 @@ interface BoardState {
   patchData: (id: string, patch: Record<string, unknown>) => void
   removeCard: (id: string) => void
   cycleSize: (id: string) => void
+  setCardSize: (id: string, w: number, h: number) => void
   applyLayout: (layout: Layout) => void
 }
 
@@ -172,6 +173,13 @@ export const useBoard = create<BoardState>((set, get) => ({
         const next = SIZE_PRESETS[(idx + 1) % SIZE_PRESETS.length]
         return { ...c, grid: { ...c.grid, w: next.w, h: next.h } }
       }),
+    })),
+
+  setCardSize: (id, w, h) =>
+    set((s) => ({
+      cards: s.cards.map((c) =>
+        c.id === id ? { ...c, grid: { ...c.grid, w, h } } : c
+      ),
     })),
 
   /** Sync RGL's compacted layout back into card state (drag, resize, reflow). */

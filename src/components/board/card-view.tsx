@@ -6,15 +6,16 @@ import {
   FolderOpen,
   Image as ImageIcon,
   Link2,
-  Scaling,
+  RectangleHorizontal,
   Sparkles,
+  Square,
   StickyNote,
   Trash2,
 } from "lucide-react"
 import { useState } from "react"
 import type { ComponentType } from "react"
 import { cn } from "@/lib/utils"
-import { domainOf, type Card, type CardType } from "@/lib/board/types"
+import { domainOf, SIZE_PRESETS, type Card, type CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EditableAnnotation, EditableTitle } from "./editable-text"
 import { Button } from "@/components/ui/button"
@@ -96,7 +97,7 @@ export function CardView({ card }: { card: Card }) {
   const renameCard = useBoard((s) => s.renameCard)
   const patchData = useBoard((s) => s.patchData)
   const removeCard = useBoard((s) => s.removeCard)
-  const cycleSize = useBoard((s) => s.cycleSize)
+  const setCardSize = useBoard((s) => s.setCardSize)
   const setFocused = useBoard((s) => s.setFocused)
 
   const openable = (card.type === "note" || card.type === "prompt") && !arrange
@@ -120,11 +121,10 @@ export function CardView({ card }: { card: Card }) {
       onMouseLeave={() => setHover(false)}
       onClick={() => openable && setFocused(card.id)}
       className={cn(
-        "relative flex h-full w-full flex-col overflow-hidden transition-shadow",
+        "relative flex h-full w-full flex-col rounded-2xl border transition-shadow [--card-spacing:0px] ring-0",
         TINT[card.type],
         showTools ? cn("shadow-lg shadow-foreground/5", EDGE[card.type]) : "border-border shadow-sm shadow-foreground/5",
         arrange ? "cursor-grab" : openable ? "cursor-pointer" : "cursor-default",
-        "[--card-spacing:0px]",
       )}
     >
       {card.type === "media" ? (
@@ -193,11 +193,6 @@ export function CardView({ card }: { card: Card }) {
             </div>
           )}
 
-          {openable && hover && (
-            <Badge variant="secondary" className="absolute right-2.5 bottom-2 text-[10px]">
-              Click to open
-            </Badge>
-          )}
         </CardContent>
       )}
 
@@ -222,20 +217,29 @@ export function CardView({ card }: { card: Card }) {
               <TooltipContent>{card.type === "prompt" ? "Copy prompt" : "Copy link"}</TooltipContent>
             </Tooltip>
           )}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => cycleSize(card.id)}
-                />
-              }
-            >
-              <Scaling className="size-[13px]" />
-            </TooltipTrigger>
-            <TooltipContent>Cycle size</TooltipContent>
-          </Tooltip>
+          {SIZE_PRESETS.map((preset) => {
+            const isActive = card.grid.w === preset.w && card.grid.h === preset.h
+            return (
+              <Tooltip key={preset.label}>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant={isActive ? "secondary" : "ghost"}
+                      size="icon-xs"
+                      onClick={() => setCardSize(card.id, preset.w, preset.h)}
+                    />
+                  }
+                >
+                  {preset.label === "square" && <Square className="size-[11px]" />}
+                  {preset.label === "rectangle" && <RectangleHorizontal className="size-[13px]" />}
+                  {preset.label === "big" && <Square className="size-[15px]" />}
+                </TooltipTrigger>
+                <TooltipContent>
+                  {preset.label === "square" ? "Square" : preset.label === "rectangle" ? "Rectangle" : "Big square"}
+                </TooltipContent>
+              </Tooltip>
+            )
+          })}
           <Tooltip>
             <TooltipTrigger
               render={

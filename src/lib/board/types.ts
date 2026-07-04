@@ -61,11 +61,10 @@ export interface Space {
 }
 
 /** Named size presets used by the toolbar size-cycle. Free resize is also allowed in Arrange mode. */
-export const SIZE_PRESETS: ReadonlyArray<{ w: number; h: number }> = [
-  { w: 2, h: 1 }, // sm
-  { w: 2, h: 2 }, // md
-  { w: 4, h: 2 }, // lg
-  { w: 2, h: 3 }, // tall
+export const SIZE_PRESETS: ReadonlyArray<{ w: number; h: number; label: string }> = [
+  { w: 2, h: 2, label: "square" },    // small square
+  { w: 4, h: 2, label: "rectangle" }, // wide rectangle
+  { w: 4, h: 4, label: "big" },       // big square
 ]
 
 export const GRID_COLS = 6
