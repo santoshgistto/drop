@@ -1,4 +1,5 @@
 import { toast } from "sonner"
+import { Folder } from "lucide-react"
 import { create } from "zustand"
 import type { Layout } from "react-grid-layout"
 import { SEED_CARDS, SEED_SPACES } from "@/lib/board/seed"
@@ -45,6 +46,9 @@ interface BoardState {
   switchVault: () => Promise<void>
 
   setSpace: (id: string) => void
+  addSpace: (label: string, icon?: import("lucide-react").LucideIcon) => void
+  renameSpace: (id: string, label: string) => void
+  deleteSpace: (id: string) => void
   setQuery: (q: string) => void
   toggleArrange: () => void
   setFocused: (id: string | null) => void
@@ -227,6 +231,27 @@ export const useBoard = create<BoardState>((set, get) => ({
   },
 
   setSpace: (id) => set({ spaceId: id, draftType: null, focusedId: null }),
+  addSpace: (label, icon) => {
+    const id = `space_${Date.now().toString(36)}`
+    set((s) => ({
+      spaces: [...s.spaces, { id, label, icon: icon ?? Folder }],
+      spaceId: id,
+      draftType: null,
+      focusedId: null,
+    }))
+  },
+  renameSpace: (id, label) =>
+    set((s) => ({
+      spaces: s.spaces.map((sp) => (sp.id === id ? { ...sp, label } : sp)),
+    })),
+  deleteSpace: (id) =>
+    set((s) => {
+      if (s.spaces.length <= 1) return s
+      const spaces = s.spaces.filter((sp) => sp.id !== id)
+      const cards = s.cards.filter((c) => c.spaceId !== id)
+      const spaceId = s.spaceId === id ? spaces[0].id : s.spaceId
+      return { spaces, cards, spaceId, draftType: null, focusedId: null }
+    }),
   setQuery: (query) => set({ query }),
   toggleArrange: () => set((s) => ({ arrange: !s.arrange, draftType: null })),
   setFocused: (focusedId) => set({ focusedId }),
