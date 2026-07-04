@@ -17,10 +17,8 @@ import type { ComponentType } from "react"
 import { cn } from "@/lib/utils"
 import { domainOf, SIZE_PRESETS, type Card, type CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
-import { EditableAnnotation, EditableTitle } from "./editable-text"
+import { EditableTitle, EditableAnnotation } from "./editable-text"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card as CardUI, CardContent } from "@/components/ui/card"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 
 export const TYPE_ICON: Record<CardType, ComponentType<{ className?: string }>> = {
@@ -46,7 +44,7 @@ export const TINT: Record<CardType, string> = {
   note: "bg-tint-note",
   prompt: "bg-tint-prompt",
   file: "bg-tint-file",
-  media: "bg-white",
+  media: "bg-white dark:bg-card",
   folder: "bg-tint-folder",
 }
 
@@ -59,12 +57,13 @@ export const EDGE: Record<CardType, string> = {
   folder: "border-edge-folder",
 }
 
+/** Placeholder media thumbnail — abstract shapes. */
 function MediaThumb({ hue }: { hue: number }) {
   return (
     <svg
       viewBox="0 0 200 120"
       preserveAspectRatio="xMidYMid slice"
-      className="block h-full w-full"
+      className="block h-full w-full rounded-xl"
       aria-hidden="true"
     >
       <rect width="200" height="120" fill={`hsl(${hue} 32% 88%)`} />
@@ -76,16 +75,66 @@ function MediaThumb({ hue }: { hue: number }) {
   )
 }
 
-function IconChip({ type }: { type: CardType }) {
-  const Icon = TYPE_ICON[type]
+/** Minimal hover toolbar — size presets + actions. */
+function CardToolbar({
+  card,
+  copied,
+  onCopy,
+}: {
+  card: Card
+  copied: boolean
+  onCopy: () => void
+}) {
+  const removeCard = useBoard((s) => s.removeCard)
+  const setCardSize = useBoard((s) => s.setCardSize)
+
+  const copyValue =
+    card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : null
+
   return (
     <div
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background",
-        EDGE[type],
-      )}
+      onClick={(e) => e.stopPropagation()}
+      className="no-drag absolute top-1.5 right-1.5 flex gap-0.5 rounded-lg border border-border/60 bg-background/90 p-0.5 shadow-sm backdrop-blur-md"
     >
-      <Icon className="size-4 text-foreground" />
+      {copyValue && (
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-xs" onClick={onCopy} />}>
+            {copied ? <Check className="size-3 text-green-600" /> : <Copy className="size-3" />}
+          </TooltipTrigger>
+          <TooltipContent>{card.type === "prompt" ? "Copy prompt" : "Copy link"}</TooltipContent>
+        </Tooltip>
+      )}
+      {SIZE_PRESETS.map((preset) => {
+        const isActive = card.grid.w === preset.w && card.grid.h === preset.h
+        return (
+          <Tooltip key={preset.label}>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant={isActive ? "secondary" : "ghost"}
+                  size="icon-xs"
+                  onClick={() => setCardSize(card.id, preset.w, preset.h)}
+                />
+              }
+            >
+              {preset.label === "square" && <Square className="size-2.5" />}
+              {preset.label === "rectangle" && <RectangleHorizontal className="size-3" />}
+              {preset.label === "big" && <Square className="size-3.5" />}
+            </TooltipTrigger>
+            <TooltipContent>
+              {preset.label === "square" ? "Small" : preset.label === "rectangle" ? "Wide" : "Large"}
+            </TooltipContent>
+          </Tooltip>
+        )
+      })}
+      <Tooltip>
+        <TooltipTrigger
+          render={<Button variant="ghost" size="icon-xs" onClick={() => removeCard(card.id)} />}
+        >
+          <Trash2 className="size-3 text-destructive" />
+        </TooltipTrigger>
+        <TooltipContent>Delete</TooltipContent>
+      </Tooltip>
     </div>
   )
 }
@@ -96,166 +145,205 @@ export function CardView({ card }: { card: Card }) {
   const arrange = useBoard((s) => s.arrange)
   const renameCard = useBoard((s) => s.renameCard)
   const patchData = useBoard((s) => s.patchData)
-  const removeCard = useBoard((s) => s.removeCard)
-  const setCardSize = useBoard((s) => s.setCardSize)
   const setFocused = useBoard((s) => s.setFocused)
 
   const openable = (card.type === "note" || card.type === "prompt") && !arrange
-  const showTools = hover || arrange
-
-  const copyValue =
-    card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : null
+  const showTools = hover && !arrange
 
   const copy = () => {
-    if (!copyValue) return
-    void navigator.clipboard?.writeText(copyValue).catch(() => {})
+    const val = card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : ""
+    if (!val) return
+    void navigator.clipboard?.writeText(val).catch(() => {})
     setCopied(true)
     setTimeout(() => setCopied(false), 1200)
   }
 
-  const titleCls = "font-display text-[13.5px] leading-tight font-semibold text-foreground"
+  /* ─── Media card: full-bleed image, no text overlay ─── */
+  if (card.type === "media") {
+    return (
+      <div
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        className={cn(
+          "relative h-full w-full overflow-hidden rounded-xl",
+          arrange ? "cursor-grab" : "cursor-default",
+        )}
+      >
+        <MediaThumb hue={card.data.hue} />
+        {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+      </div>
+    )
+  }
 
-  return (
-    <CardUI
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onClick={() => openable && setFocused(card.id)}
-      className={cn(
-        "relative flex h-full w-full flex-col rounded-2xl border transition-shadow [--card-spacing:0px] ring-0",
-        TINT[card.type],
-        showTools ? cn("shadow-lg shadow-foreground/5", EDGE[card.type]) : "border-border shadow-sm shadow-foreground/5",
-        arrange ? "cursor-grab" : openable ? "cursor-pointer" : "cursor-default",
-      )}
-    >
-      {card.type === "media" ? (
-        <>
-          <div className="min-h-0 flex-1">
-            <MediaThumb hue={card.data.hue} />
-          </div>
-          <CardContent className="border-t border-border px-3.5 py-2.5">
-            <EditableTitle value={card.title} onCommit={(v) => renameCard(card.id, v)} className={titleCls} clamp={1} />
-            <div className="mt-0.5 text-[11.5px] text-muted-foreground">{card.data.meta}</div>
-          </CardContent>
-        </>
-      ) : card.type === "folder" ? (
-        <CardContent className="flex flex-1 items-center gap-2.5 p-3.5">
-          <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background", EDGE.folder)}>
-            {hover ? <FolderOpen className="size-[18px] text-amber-700" /> : <Folder className="size-[18px] text-amber-700" />}
+  /* ─── Folder card: icon + name, compact ─── */
+  if (card.type === "folder") {
+    return (
+      <div
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        className={cn(
+          "relative flex h-full w-full items-center gap-3 rounded-xl border px-4",
+          hover ? "border-border" : "border-border/50",
+          "bg-card",
+          arrange ? "cursor-grab" : "cursor-default",
+        )}
+      >
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/30">
+          {hover ? (
+            <FolderOpen className="size-[18px] text-amber-600" />
+          ) : (
+            <Folder className="size-[18px] text-amber-600" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <EditableTitle
+            value={card.title}
+            onCommit={(v) => renameCard(card.id, v)}
+            className="text-[13px] font-medium text-foreground"
+            clamp={1}
+          />
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+            {card.data.itemCount} items
+          </p>
+        </div>
+        {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+      </div>
+    )
+  }
+
+  /* ─── URL card: clean, minimal — title + domain ─── */
+  if (card.type === "url") {
+    return (
+      <div
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        className={cn(
+          "relative flex h-full w-full flex-col rounded-xl border px-4 py-3.5",
+          hover ? "border-border" : "border-border/50",
+          "bg-card",
+          arrange ? "cursor-grab" : "cursor-default",
+        )}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground font-display text-sm font-bold text-background">
+            {domainOf(card.data.url).charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
-            <EditableTitle value={card.title} onCommit={(v) => renameCard(card.id, v)} className={titleCls} clamp={1} />
-            <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">{card.data.folderPath}</div>
-            <div className="mt-0.5 text-[10.5px] text-amber-700">
-              {card.data.itemCount} items · Reveal in Finder
-            </div>
+            <EditableTitle
+              value={card.title}
+              onCommit={(v) => renameCard(card.id, v)}
+              className="text-[13px] font-medium text-foreground"
+              clamp={1}
+            />
+            <p className="mt-px truncate text-[11px] text-muted-foreground">
+              {domainOf(card.data.url)}
+            </p>
           </div>
-        </CardContent>
-      ) : (
-        <CardContent className="flex min-h-0 flex-1 flex-col gap-2 p-3.5">
-          <div className="flex items-center gap-2">
-            {card.type === "url" ? (
-              <div className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border bg-foreground font-display text-[15px] font-bold text-background", EDGE.url)}>
-                {domainOf(card.data.url).charAt(0).toUpperCase()}
-              </div>
-            ) : (
-              <IconChip type={card.type} />
-            )}
-            <div className="min-w-0 flex-1">
-              <EditableTitle value={card.title} onCommit={(v) => renameCard(card.id, v)} className={titleCls} />
-              <div className="mt-px text-[11px] text-muted-foreground">
-                {card.type === "url"
-                  ? domainOf(card.data.url)
-                  : card.type === "file"
-                    ? card.data.sizeLabel
-                    : TYPE_LABEL[card.type]}
-                {card.type === "prompt" && (
-                  <Badge variant="outline" className="ml-1.5 h-4 rounded px-1.5 font-mono text-[9.5px] text-violet-700">
-                    {card.data.model}
-                  </Badge>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {card.type === "url" && card.grid.h > 1 && (
-            <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
-          )}
-
-          {card.type === "note" && card.grid.h > 1 && (
-            <div className="min-h-0 flex-1 overflow-hidden text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
-              {card.data.markdown}
-            </div>
-          )}
-
-          {card.type === "prompt" && card.grid.h > 1 && (
-            <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-edge-prompt bg-background/65 px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-violet-950/80">
-              {card.data.body}
-            </div>
-          )}
-
-        </CardContent>
-      )}
-
-      {showTools && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="no-drag absolute top-2 right-2 flex gap-0.5 rounded-lg border border-border bg-background/95 p-0.5 backdrop-blur-sm"
-        >
-          {copyValue && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={copy}
-                  />
-                }
-              >
-                {copied ? <Check className="size-[13px] text-green-700" /> : <Copy className="size-[13px]" />}
-              </TooltipTrigger>
-              <TooltipContent>{card.type === "prompt" ? "Copy prompt" : "Copy link"}</TooltipContent>
-            </Tooltip>
-          )}
-          {SIZE_PRESETS.map((preset) => {
-            const isActive = card.grid.w === preset.w && card.grid.h === preset.h
-            return (
-              <Tooltip key={preset.label}>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant={isActive ? "secondary" : "ghost"}
-                      size="icon-xs"
-                      onClick={() => setCardSize(card.id, preset.w, preset.h)}
-                    />
-                  }
-                >
-                  {preset.label === "square" && <Square className="size-[11px]" />}
-                  {preset.label === "rectangle" && <RectangleHorizontal className="size-[13px]" />}
-                  {preset.label === "big" && <Square className="size-[15px]" />}
-                </TooltipTrigger>
-                <TooltipContent>
-                  {preset.label === "square" ? "Square" : preset.label === "rectangle" ? "Rectangle" : "Big square"}
-                </TooltipContent>
-              </Tooltip>
-            )
-          })}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => removeCard(card.id)}
-                />
-              }
-            >
-              <Trash2 className="size-[13px] text-destructive" />
-            </TooltipTrigger>
-            <TooltipContent>Remove from board</TooltipContent>
-          </Tooltip>
         </div>
+
+        {card.grid.h > 1 && (
+          <div className="mt-2.5 min-h-0 flex-1">
+            <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
+          </div>
+        )}
+
+        {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+      </div>
+    )
+  }
+
+  /* ─── Note card: clean text on subtle tint ─── */
+  if (card.type === "note") {
+    return (
+      <div
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onClick={() => openable && setFocused(card.id)}
+        className={cn(
+          "relative flex h-full w-full flex-col rounded-xl border px-4 py-3.5",
+          hover ? "border-border" : "border-border/50",
+          "bg-tint-note",
+          openable ? "cursor-pointer" : arrange ? "cursor-grab" : "cursor-default",
+        )}
+      >
+        <EditableTitle
+          value={card.title}
+          onCommit={(v) => renameCard(card.id, v)}
+          className="text-[13px] font-medium text-foreground"
+          clamp={1}
+        />
+
+        {card.grid.h > 1 && (
+          <p className="mt-2 min-h-0 flex-1 overflow-hidden text-[12px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+            {card.data.markdown}
+          </p>
+        )}
+
+        {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+      </div>
+    )
+  }
+
+  /* ─── Prompt card: monospace preview ─── */
+  if (card.type === "prompt") {
+    return (
+      <div
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onClick={() => openable && setFocused(card.id)}
+        className={cn(
+          "relative flex h-full w-full flex-col rounded-xl border px-4 py-3.5",
+          hover ? "border-border" : "border-border/50",
+          "bg-tint-prompt",
+          openable ? "cursor-pointer" : arrange ? "cursor-grab" : "cursor-default",
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <Sparkles className="size-3.5 text-violet-500" />
+          <EditableTitle
+            value={card.title}
+            onCommit={(v) => renameCard(card.id, v)}
+            className="text-[13px] font-medium text-foreground"
+            clamp={1}
+          />
+        </div>
+
+        {card.grid.h > 1 && (
+          <p className="mt-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-background/50 px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+            {card.data.body}
+          </p>
+        )}
+
+        {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+      </div>
+    )
+  }
+
+  /* ─── File card: minimal icon + info ─── */
+  return (
+    <div
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      className={cn(
+        "relative flex h-full w-full items-center gap-3 rounded-xl border px-4",
+        hover ? "border-border" : "border-border/50",
+        "bg-card",
+        arrange ? "cursor-grab" : "cursor-default",
       )}
-    </CardUI>
+    >
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+        <FileText className="size-[18px] text-muted-foreground" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <EditableTitle
+          value={card.title}
+          onCommit={(v) => renameCard(card.id, v)}
+          className="text-[13px] font-medium text-foreground"
+          clamp={1}
+        />
+        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{card.data.sizeLabel}</p>
+      </div>
+      {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+    </div>
   )
 }

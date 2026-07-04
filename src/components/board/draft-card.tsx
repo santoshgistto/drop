@@ -3,12 +3,11 @@ import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
-import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "./card-view"
+import { TYPE_ICON, TYPE_LABEL } from "./card-view"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 
-/** Dialog-free capture: the draft card IS the input, living where the card will live. */
 export function DraftCard({ type }: { type: CardType }) {
   const commitDraft = useBoard((s) => s.commitDraft)
   const cancelDraft = useBoard((s) => s.cancelDraft)
@@ -40,24 +39,16 @@ export function DraftCard({ type }: { type: CardType }) {
   return (
     <div
       className={cn(
-        "flex h-full w-full flex-col gap-2 rounded-2xl border-[1.5px] border-dashed p-3",
-        TINT[type],
-        EDGE[type],
+        "flex h-full w-full flex-col gap-2.5 rounded-xl border border-dashed border-border bg-card px-4 py-3.5",
       )}
     >
-      <div className="flex items-center gap-1.5">
-        <div className={cn("flex size-6.5 shrink-0 items-center justify-center rounded-lg border bg-background", EDGE[type])}>
-          <Icon className="size-3.5 text-foreground" />
-        </div>
-        <span className="font-display text-xs font-semibold text-foreground">
+      <div className="flex items-center gap-2">
+        <Icon className="size-3.5 text-muted-foreground" />
+        <span className="text-[12px] font-medium text-muted-foreground">
           New {TYPE_LABEL[type].toLowerCase()}
         </span>
         <div className="flex-1" />
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          onClick={cancelDraft}
-        >
+        <Button variant="ghost" size="icon-xs" onClick={cancelDraft}>
           <X className="size-3.5 text-muted-foreground" />
         </Button>
       </div>
@@ -70,7 +61,7 @@ export function DraftCard({ type }: { type: CardType }) {
           onKeyDown={onKey}
           onBlur={() => (value.trim() ? commit() : cancelDraft())}
           placeholder="Paste a link…"
-          className="h-7 text-xs"
+          className="h-7 border-border/50 text-xs"
         />
       )}
 
@@ -83,7 +74,7 @@ export function DraftCard({ type }: { type: CardType }) {
           onBlur={() => (value.trim() ? commit() : cancelDraft())}
           placeholder="Jot it down — first line becomes the title"
           rows={1}
-          className="min-h-0 flex-1 text-xs"
+          className="min-h-0 flex-1 border-border/50 text-xs"
         />
       )}
 
@@ -95,7 +86,7 @@ export function DraftCard({ type }: { type: CardType }) {
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={onKey}
             placeholder="Prompt name"
-            className="h-7 text-xs"
+            className="h-7 border-border/50 text-xs"
           />
           <Textarea
             value={value}
@@ -103,14 +94,9 @@ export function DraftCard({ type }: { type: CardType }) {
             onKeyDown={onKey}
             placeholder="Prompt body — use {variables} for fill-ins"
             rows={3}
-            className="min-h-0 flex-1 font-mono text-[11px]"
+            className="min-h-0 flex-1 border-border/50 font-mono text-[11px]"
           />
-          <Button
-            size="sm"
-            onClick={commit}
-            disabled={!value.trim()}
-            className="self-end"
-          >
+          <Button size="sm" onClick={commit} disabled={!value.trim()} className="self-end">
             Save
           </Button>
         </>
@@ -120,11 +106,9 @@ export function DraftCard({ type }: { type: CardType }) {
         <Button
           variant="ghost"
           onClick={commit}
-          className="flex-1 text-center text-[11.5px] leading-relaxed text-muted-foreground"
+          className="flex-1 text-center text-[11px] text-muted-foreground"
         >
           {type === "folder" ? "Drop a folder from Finder" : `Drop ${type === "media" ? "an image" : "a file"} here`}
-          <br />
-          <span className="text-[10.5px]">(web preview: click to insert a sample)</span>
         </Button>
       )}
     </div>

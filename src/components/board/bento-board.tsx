@@ -170,12 +170,12 @@ export function BentoBoard() {
         </div>
       )}
       {!hasContent && (
-        <div className="flex flex-col items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-border bg-muted/30 px-5 py-14">
-          <LayoutGrid className="size-5 text-muted-foreground" />
-          <div className="font-display text-[15px] font-semibold text-foreground">Nothing here yet</div>
-          <div className="text-xs text-muted-foreground">
-            Pick a card type from the dock below, or just paste.
-          </div>
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 px-5 py-16">
+          <LayoutGrid className="size-4 text-muted-foreground/60" />
+          <p className="text-[13px] font-medium text-muted-foreground">Nothing here yet</p>
+          <p className="text-[11px] text-muted-foreground/60">
+            Add from the dock below, or paste anything.
+          </p>
         </div>
       )}
       <div ref={elRef} className="grid-stack" style={{ display: hasContent ? undefined : "none" }} />
