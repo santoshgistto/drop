@@ -1,12 +1,10 @@
 "use client"
 
 import { Check, Pencil } from "lucide-react"
-import { useState } from "react"
 import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
 import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/expandable-tabs"
-import { cn } from "@/lib/utils"
 
 const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "file", "media", "folder"]
 

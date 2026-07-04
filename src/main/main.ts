@@ -1,7 +1,16 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain } from "electron"
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, shell } from "electron"
+import { pathToFileURL } from "node:url"
 import path from "node:path"
 import fs from "node:fs"
-import { registerVaultIpc } from "./vault"
+import { registerVaultIpc, getConfiguredRoot } from "./vault"
+import { registerImportIpc } from "./import-files"
+import { registerUrlMetaIpc } from "./url-meta"
+
+// duju:// serves files from inside the vault (media thumbnails etc.) to the
+// renderer without disabling webSecurity. Must be declared before app.ready.
+protocol.registerSchemesAsPrivileged([
+  { scheme: "duju", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+])
 
 const createWindow = () => {
   const mainWindow = new BrowserWindow({
@@ -17,7 +26,7 @@ const createWindow = () => {
 
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL)
-    mainWindow.webContents.openDevTools()
+    if (!app.isPackaged) mainWindow.webContents.openDevTools()
   } else {
     mainWindow.loadFile(
       path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`)
@@ -27,8 +36,38 @@ const createWindow = () => {
 
 // IPC handlers
 registerVaultIpc()
+registerImportIpc()
+registerUrlMetaIpc()
+
+/** Reveal a vault-relative or absolute path in Finder. */
+ipcMain.handle("shell:reveal", (_e, target: string) => {
+  const abs = path.isAbsolute(target) ? target : path.join(getConfiguredRoot() ?? "", target)
+  if (!abs || !fs.existsSync(abs)) throw new Error("That item no longer exists on disk")
+  shell.showItemInFolder(abs)
+})
+
+/** Open http(s) links in the default browser — nothing else. */
+ipcMain.handle("shell:openExternal", (_e, url: string) => {
+  if (!/^https?:\/\//i.test(url)) throw new Error("Only http(s) links can be opened")
+  return shell.openExternal(url)
+})
 ipcMain.handle("clipboard:read", () => clipboard.readText())
 ipcMain.handle("clipboard:write", (_e, text: string) => clipboard.writeText(text))
+
+ipcMain.handle("dialog:selectImportPaths", async (_e, kind: "file" | "media" | "folder") => {
+  const result = await dialog.showOpenDialog({
+    title: kind === "folder" ? "Link folders" : kind === "media" ? "Import images" : "Import files",
+    buttonLabel: "Add to board",
+    properties: kind === "folder" ? ["openDirectory", "multiSelections"] : ["openFile", "multiSelections"],
+    filters:
+      kind === "media"
+        ? [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "bmp", "tiff", "svg"] }]
+        : kind === "file"
+          ? [{ name: "Documents", extensions: ["txt", "md", "pdf", "csv"] }]
+          : undefined,
+  })
+  return result.canceled ? [] : result.filePaths
+})
 
 ipcMain.handle("dialog:selectFolder", async () => {
   const result = await dialog.showOpenDialog({ properties: ["openDirectory"] })
@@ -40,7 +79,22 @@ ipcMain.handle("fs:readDirectory", async (_e, dirPath: string) => {
   return entries.map((e) => ({ name: e.name, isDirectory: e.isDirectory() }))
 })
 
-app.on("ready", createWindow)
+app.on("ready", () => {
+  // Serve vault files at duju://vault/<relative-path>, containment-checked.
+  protocol.handle("duju", (request) => {
+    const root = getConfiguredRoot()
+    if (!root) return new Response("no vault", { status: 404 })
+    const url = new URL(request.url)
+    const rel = decodeURIComponent(`${url.host}${url.pathname}`) // "vault/thumbs/x.png"
+    const abs = path.normalize(path.join(root, rel))
+    if (!abs.startsWith(path.normalize(root + path.sep))) {
+      return new Response("forbidden", { status: 403 })
+    }
+    if (!fs.existsSync(abs)) return new Response("not found", { status: 404 })
+    return net.fetch(pathToFileURL(abs).toString())
+  })
+  createWindow()
+})
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit()

@@ -62,16 +62,45 @@ function useSpaceShortcuts() {
 /** Paste anywhere (outside inputs) -> instant capture into the current space. */
 function usePasteCapture() {
   const addCaptured = useBoard((s) => s.addCaptured)
+  const importFiles = useBoard((s) => s.importFiles)
+  const importImageBytes = useBoard((s) => s.importImageBytes)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const tag = document.activeElement?.tagName
       if (tag === "INPUT" || tag === "TEXTAREA") return
-      const text = e.clipboardData?.getData("text")
+      const data = e.clipboardData
+      if (!data) return
+
+      // 1) Files copied in Finder (Cmd+C a file, Cmd+V here)
+      const pathFor = window.electronAPI?.pathForFile
+      if (data.files.length > 0 && pathFor) {
+        const paths = Array.from(data.files)
+          .map((f) => {
+            try {
+              return pathFor(f)
+            } catch {
+              return ""
+            }
+          })
+          .filter(Boolean)
+        if (paths.length > 0) return void importFiles(paths)
+      }
+
+      // 2) Raw image data (screenshot in clipboard, copied image from a browser)
+      const imageItem = Array.from(data.items).find((i) => i.type.startsWith("image/"))
+      const imageFile = imageItem?.getAsFile()
+      if (imageFile) {
+        void imageFile.arrayBuffer().then((buf) => importImageBytes(buf, imageFile.type))
+        return
+      }
+
+      // 3) Text: url -> url card (metadata fetched), anything else -> note
+      const text = data.getData("text")
       if (text?.trim()) addCaptured(text.trim())
     }
     window.addEventListener("paste", onPaste)
     return () => window.removeEventListener("paste", onPaste)
-  }, [addCaptured])
+  }, [addCaptured, importFiles, importImageBytes])
 }
 
 export function App() {
@@ -108,12 +137,12 @@ export function App() {
   }
 
   return (
-    <div
-      className="flex h-svh flex-col transition-colors duration-300"
-      style={{ backgroundColor: spaceBg || undefined }}
-    >
+    <div className="flex h-svh flex-col bg-background">
       <Header />
-      <div className="flex-1 overflow-y-auto pt-2 pb-32">
+      <div
+        className="flex-1 overflow-y-auto pt-2 pb-32 transition-colors duration-300"
+        style={{ backgroundColor: spaceBg || undefined }}
+      >
         <BentoBoard />
       </div>
       <WorkspaceTabsDock />

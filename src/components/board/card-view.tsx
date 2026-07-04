@@ -11,6 +11,8 @@ import {
   Square,
   StickyNote,
   Trash2,
+  ExternalLink,
+  FolderSearch,
 } from "lucide-react"
 import { useState } from "react"
 import type { ComponentType } from "react"
@@ -58,7 +60,17 @@ export const EDGE: Record<CardType, string> = {
 }
 
 /** Placeholder media thumbnail — abstract shapes. */
-function MediaThumb({ hue }: { hue: number }) {
+function MediaThumb({ hue, thumb }: { hue: number; thumb?: string }) {
+  if (thumb) {
+    return (
+      <img
+        src={`duju://${thumb}`}
+        alt=""
+        draggable={false}
+        className="block h-full w-full object-cover"
+      />
+    )
+  }
   return (
     <svg
       viewBox="0 0 200 120"
@@ -87,9 +99,12 @@ function CardToolbar({
 }) {
   const removeCard = useBoard((s) => s.removeCard)
   const setCardSize = useBoard((s) => s.setCardSize)
+  const revealCard = useBoard((s) => s.revealCard)
+  const openUrlCard = useBoard((s) => s.openUrlCard)
 
   const copyValue =
     card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : null
+  const revealable = card.type === "folder" || card.type === "file" || card.type === "media"
 
   return (
     <div
@@ -102,6 +117,26 @@ function CardToolbar({
             {copied ? <Check className="size-3 text-green-600" /> : <Copy className="size-3" />}
           </TooltipTrigger>
           <TooltipContent>{card.type === "prompt" ? "Copy prompt" : "Copy link"}</TooltipContent>
+        </Tooltip>
+      )}
+      {card.type === "url" && (
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button variant="ghost" size="icon-xs" onClick={() => openUrlCard(card.id)} />}
+          >
+            <ExternalLink className="size-3" />
+          </TooltipTrigger>
+          <TooltipContent>Open in browser</TooltipContent>
+        </Tooltip>
+      )}
+      {revealable && (
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button variant="ghost" size="icon-xs" onClick={() => revealCard(card.id)} />}
+          >
+            <FolderSearch className="size-3" />
+          </TooltipTrigger>
+          <TooltipContent>Reveal in Finder</TooltipContent>
         </Tooltip>
       )}
       {SIZE_PRESETS.map((preset) => {
@@ -146,6 +181,7 @@ export function CardView({ card }: { card: Card }) {
   const renameCard = useBoard((s) => s.renameCard)
   const patchData = useBoard((s) => s.patchData)
   const setFocused = useBoard((s) => s.setFocused)
+  const openUrlCard = useBoard((s) => s.openUrlCard)
 
   const openable = (card.type === "note" || card.type === "prompt") && !arrange
   const showTools = hover && !arrange
@@ -169,7 +205,7 @@ export function CardView({ card }: { card: Card }) {
           arrange ? "cursor-grab" : "cursor-default",
         )}
       >
-        <MediaThumb hue={card.data.hue} />
+        <MediaThumb hue={card.data.hue} thumb={card.data.thumb} />
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>
     )
@@ -217,17 +253,28 @@ export function CardView({ card }: { card: Card }) {
       <div
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
+        onClick={() => !arrange && openUrlCard(card.id)}
+        title={arrange ? undefined : card.data.url}
         className={cn(
           "relative flex h-full w-full flex-col border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
           "bg-card",
-          arrange ? "cursor-grab" : "cursor-default",
+          arrange ? "cursor-grab" : "cursor-pointer",
         )}
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground font-display text-sm font-bold text-background">
-            {domainOf(card.data.url).charAt(0).toUpperCase()}
-          </div>
+          {card.data.favicon ? (
+            <img
+              src={`duju://${card.data.favicon}`}
+              alt=""
+              draggable={false}
+              className="size-7 shrink-0 rounded-md border border-border/50 bg-white object-contain p-1"
+            />
+          ) : (
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground font-display text-sm font-bold text-background">
+              {domainOf(card.data.url).charAt(0).toUpperCase()}
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <EditableTitle
               value={card.title}
@@ -242,7 +289,12 @@ export function CardView({ card }: { card: Card }) {
         </div>
 
         {card.grid.h > 1 && (
-          <div className="mt-2.5 min-h-0 flex-1">
+          <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1.5">
+            {!card.data.note && card.data.description && (
+              <p className="line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground/80">
+                {card.data.description}
+              </p>
+            )}
             <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
           </div>
         )}

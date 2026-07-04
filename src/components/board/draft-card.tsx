@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 export function DraftCard({ type }: { type: CardType }) {
   const commitDraft = useBoard((s) => s.commitDraft)
   const cancelDraft = useBoard((s) => s.cancelDraft)
+  const importFiles = useBoard((s) => s.importFiles)
   const [value, setValue] = useState("")
   const [title, setTitle] = useState("")
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
@@ -105,10 +106,18 @@ export function DraftCard({ type }: { type: CardType }) {
       {(type === "file" || type === "media" || type === "folder") && (
         <Button
           variant="ghost"
-          onClick={commit}
+          onClick={async () => {
+            const api = window.electronAPI
+            if (!api?.dialogs) return commit() // web preview keeps the sample behavior
+            const paths = await api.dialogs.selectImportPaths(type)
+            cancelDraft()
+            if (paths.length) await importFiles(paths)
+          }}
           className="flex-1 text-center text-[11px] text-muted-foreground"
         >
-          {type === "folder" ? "Drop a folder from Finder" : `Drop ${type === "media" ? "an image" : "a file"} here`}
+          {type === "folder"
+            ? "Drop folders anywhere, or click to browse"
+            : `Drop ${type === "media" ? "images" : "files"} anywhere, or click to browse`}
         </Button>
       )}
     </div>

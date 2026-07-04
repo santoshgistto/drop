@@ -13,6 +13,10 @@ export interface GridPos {
 export interface UrlData {
   url: string
   note?: string
+  /** fetched og/meta description */
+  description?: string
+  /** vault-relative favicon path, served via duju:// */
+  favicon?: string
 }
 export interface NoteData {
   markdown: string
@@ -29,8 +33,12 @@ export interface FileData {
 }
 export interface MediaData {
   meta: string
-  /** Placeholder thumb hue until the vault serves real thumbnails. */
+  /** Placeholder thumb hue when no real thumbnail exists. */
   hue: number
+  /** Vault-relative path of the imported original (vault/media/…). */
+  vaultPath?: string
+  /** Vault-relative thumbnail path (vault/thumbs/<id>.png), served via duju://. */
+  thumb?: string
 }
 export interface FolderData {
   folderPath: string

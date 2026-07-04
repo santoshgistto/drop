@@ -78,6 +78,18 @@ interface BoardState {
   setQuery: (q: string) => void
   toggleArrange: () => void
   toggleGrid: () => void
+  /** Finder drop / browse: import absolute paths into the vault as cards. */
+  importFiles: (paths: string[]) => Promise<void>
+  /** Browser drops: dragged images/links become media/url cards, text becomes a note. */
+  importDraggedContent: (payload: { urls: string[]; text: string }) => Promise<void>
+  /** Clipboard image paste -> media card in the vault. */
+  importImageBytes: (data: ArrayBuffer, mime: string) => Promise<void>
+  /** Enrich a url card with fetched title/description/favicon. */
+  fetchUrlMeta: (cardId: string) => Promise<void>
+  /** Reveal a card's backing file/folder in Finder. */
+  revealCard: (id: string) => void
+  /** Open a url card in the default browser. */
+  openUrlCard: (id: string) => void
   setFocused: (id: string | null) => void
   showToast: (msg: string) => void
 
@@ -258,6 +270,155 @@ export const useBoard = create<BoardState>((set, get) => ({
     await get().chooseVault("open")
   },
 
+  importFiles: async (paths) => {
+    const vault = window.electronAPI?.vault
+    if (!vault) {
+      toast.error("Dropping files needs the desktop app")
+      return
+    }
+    if (paths.length === 0) return
+    try {
+      const { cards: serialized, skipped } = await vault.importFiles(paths)
+      const { spaceId, spaces } = get()
+      if (skipped.length > 0) {
+        toast.warning(
+          skipped.length === 1
+            ? `${skipped[0]} isn't supported — images, txt, md, pdf and csv only`
+            : `${skipped.length} items skipped — images, txt, md, pdf and csv only`,
+        )
+      }
+      for (const sc of serialized) {
+        const pos = findNextPosition(get().cards, spaceId, sc.grid.w, sc.grid.h)
+        const base = { id: sc.id, spaceId, title: sc.title, grid: { ...sc.grid, ...pos } }
+        const card: Card =
+          sc.type === "folder"
+            ? { ...base, type: "folder", data: sc.data }
+            : sc.type === "media"
+              ? { ...base, type: "media", data: sc.data }
+              : { ...base, type: "file", data: sc.data as Extract<Card, { type: "file" }>["data"] }
+        set((s) => ({ cards: [...s.cards, card] }))
+      }
+      if (serialized.length > 0) {
+        const label = spaces.find((sp) => sp.id === spaceId)?.label
+        toast.success(
+          serialized.length === 1
+            ? `${serialized[0].title} saved to ${label}`
+            : `${serialized.length} items saved to ${label}`,
+        )
+      }
+    } catch (err) {
+      console.error("import failed", err)
+      toast.error(err instanceof Error ? err.message : "Import failed")
+    }
+  },
+
+  importDraggedContent: async ({ urls, text }) => {
+    const vault = window.electronAPI?.vault
+    if (urls.length > 0) {
+      for (const url of urls) {
+        // Try as an image first (dragged <img> or direct image link) -> media card in the vault.
+        const media = vault ? await vault.importImageUrl(url).catch(() => null) : null
+        if (media && media.type === "media") {
+          const { spaceId } = get()
+          const pos = findNextPosition(get().cards, spaceId, media.grid.w, media.grid.h)
+          set((s) => ({
+            cards: [
+              ...s.cards,
+              { id: media.id, spaceId, title: media.title, grid: { ...media.grid, ...pos }, type: "media", data: media.data },
+            ],
+          }))
+          get().showToast(`Image saved to ${get().spaces.find((sp) => sp.id === get().spaceId)?.label}`)
+        } else {
+          get().addCaptured(url) // regular link -> url card
+        }
+      }
+      return
+    }
+    if (text.trim()) get().addCaptured(text.trim()) // dragged selection -> note (or url)
+  },
+
+  importImageBytes: async (data, mime) => {
+    const vault = window.electronAPI?.vault
+    if (!vault) {
+      toast.error("Pasting images needs the desktop app")
+      return
+    }
+    try {
+      const media = await vault.importImageBytes(data, mime)
+      if (!media || media.type !== "media") return
+      const { spaceId, spaces } = get()
+      const pos = findNextPosition(get().cards, spaceId, media.grid.w, media.grid.h)
+      set((s) => ({
+        cards: [
+          ...s.cards,
+          { id: media.id, spaceId, title: media.title, grid: { ...media.grid, ...pos }, type: "media", data: media.data },
+        ],
+      }))
+      toast.success(`Image saved to ${spaces.find((sp) => sp.id === spaceId)?.label}`)
+    } catch (err) {
+      console.error("image paste failed", err)
+      toast.error("Could not save the pasted image")
+    }
+  },
+
+  fetchUrlMeta: async (cardId) => {
+    const meta = window.electronAPI?.meta
+    if (!meta) return
+    const card = get().cards.find((c) => c.id === cardId)
+    if (!card || card.type !== "url") return
+    try {
+      const result = await meta.fetchUrl(card.data.url)
+      if (!result.title && !result.description && !result.favicon) return
+      set((s) => ({
+        cards: s.cards.map((c) => {
+          if (c.id !== cardId || c.type !== "url") return c
+          // Only auto-title while the title is still the domain placeholder —
+          // never clobber a name the user typed.
+          const stillPlaceholder = c.title === domainOf(c.data.url)
+          return {
+            ...c,
+            title: stillPlaceholder && result.title ? result.title : c.title,
+            data: {
+              ...c.data,
+              description: result.description ?? c.data.description,
+              favicon: result.favicon ?? c.data.favicon,
+            },
+          }
+        }),
+      }))
+    } catch {
+      /* metadata is best-effort */
+    }
+  },
+
+  revealCard: (id) => {
+    const card = get().cards.find((c) => c.id === id)
+    if (!card) return
+    const target =
+      card.type === "folder"
+        ? card.data.folderPath
+        : card.type === "file" || card.type === "media"
+          ? card.data.vaultPath
+          : undefined
+    if (!target) return
+    const shell = window.electronAPI?.shell
+    if (!shell) {
+      toast.error("Reveal in Finder needs the desktop app")
+      return
+    }
+    void shell.reveal(target).catch((err: unknown) => {
+      toast.error(err instanceof Error ? err.message.replace(/^.*: /, "") : "Could not reveal item")
+    })
+  },
+
+  openUrlCard: (id) => {
+    const card = get().cards.find((c) => c.id === id)
+    if (!card || card.type !== "url") return
+    const shell = window.electronAPI?.shell
+    if (shell) void shell.openExternal(card.data.url).catch(() => toast.error("Could not open link"))
+    else window.open(card.data.url, "_blank", "noopener")
+  },
+
   setSpace: (id) => set({ spaceId: id, query: "", draftType: null, focusedId: null }),
   addSpace: (label, icon) => {
     const id = `space_${Date.now().toString(36)}`
@@ -314,6 +475,7 @@ export const useBoard = create<BoardState>((set, get) => ({
     set((s) => ({ cards: [...s.cards, card], draftType: null }))
     const label = spaces.find((sp) => sp.id === spaceId)?.label
     showToast(`${card.type === "url" ? "Link" : card.type[0].toUpperCase() + card.type.slice(1)} saved to ${label}`)
+    if (card.type === "url") void get().fetchUrlMeta(card.id)
   },
 
   addCaptured: (text) => {
@@ -324,6 +486,7 @@ export const useBoard = create<BoardState>((set, get) => ({
     set((s) => ({ cards: [...s.cards, card] }))
     const label = spaces.find((sp) => sp.id === spaceId)?.label
     showToast(`${type === "url" ? "Link" : "Note"} saved to ${label}`)
+    if (card.type === "url") void get().fetchUrlMeta(card.id)
   },
 
   renameCard: (id, title) =>

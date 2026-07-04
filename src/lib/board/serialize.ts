@@ -1,9 +1,21 @@
 import {
   BookOpen,
+  Camera,
+  Coffee,
+  Dumbbell,
   Folder,
+  Gamepad2,
+  Globe,
+  GraduationCap,
+  Heart,
   LayoutGrid,
+  Lightbulb,
+  Music,
   Palette,
+  Plane,
+  ShoppingBag,
   Sparkles,
+  Star,
   Terminal,
   type LucideIcon,
 } from "lucide-react"
@@ -18,6 +30,18 @@ const ICON_BY_NAME: Record<string, LucideIcon> = {
   "book-open": BookOpen,
   folder: Folder,
   "layout-grid": LayoutGrid,
+  music: Music,
+  camera: Camera,
+  coffee: Coffee,
+  dumbbell: Dumbbell,
+  gamepad: Gamepad2,
+  globe: Globe,
+  "graduation-cap": GraduationCap,
+  heart: Heart,
+  lightbulb: Lightbulb,
+  plane: Plane,
+  "shopping-bag": ShoppingBag,
+  star: Star,
 }
 const NAME_BY_ICON = new Map<LucideIcon, string>(
   Object.entries(ICON_BY_NAME).map(([name, icon]) => [icon, name]),
@@ -51,7 +75,7 @@ export function toVaultSnapshot(spaces: Space[], cards: Card[], name = "duju"): 
               data: { file: contentFileFor("prompt", c.id), model: c.data.model, tags: c.data.tags },
             }
           case "url":
-            return { ...base, type: "url", data: { url: c.data.url, note: c.data.note } }
+            return { ...base, type: "url", data: c.data }
           case "file":
             return { ...base, type: "file", data: c.data }
           case "media":
@@ -100,7 +124,7 @@ export function fromVaultSnapshot(snapshot: VaultSnapshot): { spaces: Space[]; c
           })
           break
         case "url":
-          cards.push({ ...base, type: "url", data: { url: sc.data.url, note: sc.data.note } })
+          cards.push({ ...base, type: "url", data: sc.data })
           break
         case "file":
           cards.push({ ...base, type: "file", data: sc.data })

@@ -31,7 +31,6 @@ import {
 import type { CardType } from "@/lib/board/types"
 import { BG_PRESETS } from "@/lib/board/types"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import {

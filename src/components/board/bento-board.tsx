@@ -1,4 +1,4 @@
-import { LayoutGrid } from "lucide-react"
+import { FileDown, LayoutGrid } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { GridStack, type GridStackNode } from "gridstack"
@@ -17,6 +17,11 @@ export function BentoBoard() {
   const arrange = useBoard((s) => s.arrange)
   const draftType = useBoard((s) => s.draftType)
   const applyLayout = useBoard((s) => s.applyLayout)
+  const importFiles = useBoard((s) => s.importFiles)
+  const importDraggedContent = useBoard((s) => s.importDraggedContent)
+  const spaceLabel = useBoard((s) => s.spaces.find((sp) => sp.id === s.spaceId)?.label)
+  const [dropping, setDropping] = useState(false)
+  const dragDepth = useRef(0)
   const space = useBoard((s) => s.spaces.find((sp) => sp.id === s.spaceId))
   const spaceGap = space?.gap ?? GRID_MARGIN[0]
   const cardRadius = space?.cardRadius ?? 12
@@ -152,8 +157,77 @@ export function BentoBoard() {
 
   const hasContent = visible.length > 0 || !!draftType
 
+  /* Anything droppable becomes a card in this space: Finder files, images or
+     links dragged from a browser, or a dragged text selection. */
+  const isFileDrag = (e: React.DragEvent) => {
+    const types = Array.from(e.dataTransfer.types)
+    return types.includes("Files") || types.includes("text/uri-list") || types.includes("text/plain")
+  }
+  const onDragEnter = (e: React.DragEvent) => {
+    if (!isFileDrag(e)) return
+    e.preventDefault()
+    dragDepth.current++
+    setDropping(true)
+  }
+  const onDragOver = (e: React.DragEvent) => {
+    if (!isFileDrag(e)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = "copy"
+  }
+  const onDragLeave = (e: React.DragEvent) => {
+    if (!isFileDrag(e)) return
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDropping(false)
+  }
+  const onDrop = (e: React.DragEvent) => {
+    if (!isFileDrag(e)) return
+    e.preventDefault()
+    dragDepth.current = 0
+    setDropping(false)
+    const files = Array.from(e.dataTransfer.files)
+    const pathFor = window.electronAPI?.pathForFile
+    if (files.length > 0 && pathFor) {
+      const paths = files
+        .map((f) => {
+          try {
+            return pathFor(f)
+          } catch {
+            return ""
+          }
+        })
+        .filter(Boolean)
+      void importFiles(paths)
+      return
+    }
+    // Non-file drags: browser images/links (uri-list) or a text selection.
+    const uriList = e.dataTransfer.getData("text/uri-list")
+    const urls = uriList
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && /^https?:\/\//i.test(l))
+    const text = e.dataTransfer.getData("text/plain")
+    if (files.length > 0 && !pathFor) return void importFiles([]) // desktop-app toast on web
+    void importDraggedContent({ urls, text })
+  }
+
   return (
-    <div className="relative px-5" style={{ "--card-radius": `${cardRadius}px` } as React.CSSProperties}>
+    <div
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      className="relative min-h-[60svh] px-5"
+      style={{ "--card-radius": `${cardRadius}px` } as React.CSSProperties}
+    >
+      {dropping && (
+        <div className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-primary/5 backdrop-blur-[1px]">
+          <FileDown className="size-5 text-primary" />
+          <p className="text-[13px] font-medium text-primary">Drop to add to {spaceLabel}</p>
+          <p className="text-[11px] text-primary/70">
+            Files and web images are copied into your vault · folders and links are referenced
+          </p>
+        </div>
+      )}
       {!hasContent && (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 px-5 py-16">
           <LayoutGrid className="size-4 text-muted-foreground/60" />

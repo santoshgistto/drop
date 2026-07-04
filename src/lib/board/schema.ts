@@ -24,7 +24,7 @@ const base = {
 
 /** Cards as they appear inside space.json. Note/prompt bodies live in .md files, not here. */
 export const serializedCardSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("url"), data: z.object({ url: z.string(), note: z.string().optional() }) }),
+  z.object({ ...base, type: z.literal("url"), data: z.object({ url: z.string(), note: z.string().optional(), description: z.string().optional(), favicon: z.string().optional() }) }),
   z.object({ ...base, type: z.literal("note"), data: z.object({ file: z.string() }) }),
   z.object({
     ...base,
@@ -39,7 +39,7 @@ export const serializedCardSchema = z.discriminatedUnion("type", [
   z.object({
     ...base,
     type: z.literal("media"),
-    data: z.object({ meta: z.string(), hue: z.number() }),
+    data: z.object({ meta: z.string(), hue: z.number(), vaultPath: z.string().optional(), thumb: z.string().optional() }),
   }),
   z.object({
     ...base,
