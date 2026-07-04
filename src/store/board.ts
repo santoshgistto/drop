@@ -1,3 +1,4 @@
+import { toast } from "sonner"
 import { create } from "zustand"
 import type { Layout } from "react-grid-layout"
 import { SEED_CARDS, SEED_SPACES } from "@/lib/board/seed"
@@ -27,7 +28,6 @@ interface BoardState {
   arrange: boolean
   draftType: CardType | null
   focusedId: string | null
-  toast: string | null
 
   setSpace: (id: string) => void
   setQuery: (q: string) => void
@@ -47,8 +47,6 @@ interface BoardState {
   setCardSize: (id: string, w: number, h: number) => void
   applyLayout: (layout: Layout) => void
 }
-
-let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 const buildCard = (
   type: CardType,
@@ -115,7 +113,6 @@ export const useBoard = create<BoardState>((set, get) => ({
   arrange: false,
   draftType: null,
   focusedId: null,
-  toast: null,
 
   setSpace: (id) => set({ spaceId: id, draftType: null, focusedId: null }),
   setQuery: (query) => set({ query }),
@@ -123,9 +120,7 @@ export const useBoard = create<BoardState>((set, get) => ({
   setFocused: (focusedId) => set({ focusedId }),
 
   showToast: (msg) => {
-    if (toastTimer) clearTimeout(toastTimer)
-    set({ toast: msg })
-    toastTimer = setTimeout(() => set({ toast: null }), 1600)
+    toast.success(msg, { duration: 1600 })
   },
 
   startDraft: (type) => set({ draftType: type, arrange: false }),

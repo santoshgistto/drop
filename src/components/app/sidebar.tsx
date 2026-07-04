@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils"
 import { useBoard } from "@/store/board"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
 import { Card as CardUI, CardContent } from "@/components/ui/card"
 
 function Logo() {
