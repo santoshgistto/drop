@@ -39,6 +39,16 @@ function findNextPosition(cards: Card[], spaceId: string, w: number, h: number):
 let counter = 0
 const nid = () => `card_${Date.now().toString(36)}_${counter++}`
 
+/** Unsplash-style tile sizing: the bento cell follows the image's orientation,
+ *  so object-cover barely crops. Landscape 3x2, portrait 2x3, square 2x2. */
+const mediaGridFor = (data: { width?: number; height?: number }): { w: number; h: number } => {
+  if (!data.width || !data.height) return { w: 2, h: 2 }
+  const ar = data.width / data.height
+  if (ar >= 1.25) return { w: 3, h: 2 }
+  if (ar <= 0.8) return { w: 2, h: 3 }
+  return { w: 2, h: 2 }
+}
+
 export interface DraftPayload {
   value: string
   title?: string
@@ -288,8 +298,9 @@ export const useBoard = create<BoardState>((set, get) => ({
         )
       }
       for (const sc of serialized) {
-        const pos = findNextPosition(get().cards, spaceId, sc.grid.w, sc.grid.h)
-        const base = { id: sc.id, spaceId, title: sc.title, grid: { ...sc.grid, ...pos } }
+        const dims = sc.type === "media" ? mediaGridFor(sc.data) : { w: sc.grid.w, h: sc.grid.h }
+        const pos = findNextPosition(get().cards, spaceId, dims.w, dims.h)
+        const base = { id: sc.id, spaceId, title: sc.title, grid: { ...dims, ...pos } }
         const card: Card =
           sc.type === "folder"
             ? { ...base, type: "folder", data: sc.data }
@@ -320,11 +331,12 @@ export const useBoard = create<BoardState>((set, get) => ({
         const media = vault ? await vault.importImageUrl(url).catch(() => null) : null
         if (media && media.type === "media") {
           const { spaceId } = get()
-          const pos = findNextPosition(get().cards, spaceId, media.grid.w, media.grid.h)
+          const dims = mediaGridFor(media.data)
+          const pos = findNextPosition(get().cards, spaceId, dims.w, dims.h)
           set((s) => ({
             cards: [
               ...s.cards,
-              { id: media.id, spaceId, title: media.title, grid: { ...media.grid, ...pos }, type: "media", data: media.data },
+              { id: media.id, spaceId, title: media.title, grid: { ...dims, ...pos }, type: "media", data: media.data },
             ],
           }))
           get().showToast(`Image saved to ${get().spaces.find((sp) => sp.id === get().spaceId)?.label}`)
@@ -347,11 +359,12 @@ export const useBoard = create<BoardState>((set, get) => ({
       const media = await vault.importImageBytes(data, mime)
       if (!media || media.type !== "media") return
       const { spaceId, spaces } = get()
-      const pos = findNextPosition(get().cards, spaceId, media.grid.w, media.grid.h)
+      const dims = mediaGridFor(media.data)
+      const pos = findNextPosition(get().cards, spaceId, dims.w, dims.h)
       set((s) => ({
         cards: [
           ...s.cards,
-          { id: media.id, spaceId, title: media.title, grid: { ...media.grid, ...pos }, type: "media", data: media.data },
+          { id: media.id, spaceId, title: media.title, grid: { ...dims, ...pos }, type: "media", data: media.data },
         ],
       }))
       toast.success(`Image saved to ${spaces.find((sp) => sp.id === spaceId)?.label}`)

@@ -21,6 +21,8 @@ const createWindow = () => {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      // Chromium's built-in PDF viewer (used by the file preview iframe)
+      plugins: true,
     },
   })
 
@@ -81,7 +83,7 @@ ipcMain.handle("fs:readDirectory", async (_e, dirPath: string) => {
 
 app.on("ready", () => {
   // Serve vault files at duju://vault/<relative-path>, containment-checked.
-  protocol.handle("duju", (request) => {
+  protocol.handle("duju", async (request) => {
     const root = getConfiguredRoot()
     if (!root) return new Response("no vault", { status: 404 })
     const url = new URL(request.url)
@@ -91,7 +93,28 @@ app.on("ready", () => {
       return new Response("forbidden", { status: 403 })
     }
     if (!fs.existsSync(abs)) return new Response("not found", { status: 404 })
-    return net.fetch(pathToFileURL(abs).toString())
+    // Explicit content-type so Chromium's built-in viewers engage (PDF especially).
+    const MIME: Record<string, string> = {
+      ".pdf": "application/pdf",
+      ".png": "image/png",
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".gif": "image/gif",
+      ".webp": "image/webp",
+      ".avif": "image/avif",
+      ".svg": "image/svg+xml",
+      ".bmp": "image/bmp",
+      ".ico": "image/x-icon",
+      ".txt": "text/plain; charset=utf-8",
+      ".md": "text/plain; charset=utf-8",
+      ".csv": "text/plain; charset=utf-8",
+    }
+    const mime = MIME[path.extname(abs).toLowerCase()]
+    const upstream = await net.fetch(pathToFileURL(abs).toString())
+    if (!mime) return upstream
+    const headers = new Headers(upstream.headers)
+    headers.set("content-type", mime)
+    return new Response(upstream.body, { status: upstream.status, headers })
   })
   createWindow()
 })

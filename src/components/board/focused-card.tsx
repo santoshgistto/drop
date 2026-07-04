@@ -1,6 +1,18 @@
-import { ArrowLeft, Copy, Eye, Maximize2, Pencil, X } from "lucide-react"
-import { Fragment, useEffect, useRef, useState } from "react"
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Eye,
+  FileText,
+  FolderSearch,
+  Maximize2,
+  Pencil,
+  X,
+} from "lucide-react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import type { Card as CardType_Media } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "./card-view"
 import { Button } from "@/components/ui/button"
@@ -117,6 +129,166 @@ function MdPreview({ text }: { text: string }) {
  * Generic card-focus container: notes are the first tenant,
  * prompts reuse it, stacks will too. Modal at >=900px window, full-window below.
  */
+/** Quick-look style media viewer: dark immersive overlay, original image at
+ *  full fidelity, arrow-key navigation across the space's media cards. */
+function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }> }) {
+  const setFocused = useBoard((s) => s.setFocused)
+  const revealCard = useBoard((s) => s.revealCard)
+  // Select the stable array, derive with useMemo — selectors must never
+  // return freshly-built objects (uncached getSnapshot -> infinite loop).
+  const cards = useBoard((s) => s.cards)
+  const siblings = useMemo(
+    () => cards.filter((c) => c.spaceId === card.spaceId && c.type === "media"),
+    [cards, card.spaceId],
+  )
+  const index = siblings.findIndex((c) => c.id === card.id)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" && index < siblings.length - 1) setFocused(siblings[index + 1].id)
+      if (e.key === "ArrowLeft" && index > 0) setFocused(siblings[index - 1].id)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [index, siblings, setFocused])
+
+  const src = card.data.vaultPath
+    ? `duju://${card.data.vaultPath}`
+    : card.data.thumb
+      ? `duju://${card.data.thumb}`
+      : null
+
+  return (
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setFocused(null)
+      }}
+      className="fixed inset-0 z-40 flex flex-col bg-black/92 backdrop-blur-sm"
+    >
+      <div className="flex shrink-0 items-center gap-2 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setFocused(null)}
+          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/80 hover:bg-white/10"
+          title="Close (Esc)"
+        >
+          <X className="size-4" />
+        </button>
+        <span className="truncate text-[13px] font-medium text-white/90">{card.title}</span>
+        <span className="text-[11px] text-white/50">{card.data.meta}</span>
+        <div className="flex-1" />
+        {siblings.length > 1 && (
+          <span className="text-[11px] tabular-nums text-white/50">
+            {index + 1} / {siblings.length}
+          </span>
+        )}
+        {card.data.vaultPath && (
+          <button
+            type="button"
+            onClick={() => revealCard(card.id)}
+            className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-medium text-white/80 hover:bg-white/10"
+          >
+            <FolderSearch className="size-3.5" /> Reveal in Finder
+          </button>
+        )}
+      </div>
+
+      <div
+        className="relative flex min-h-0 flex-1 items-center justify-center px-14 pb-8"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setFocused(null)
+        }}
+      >
+        {src ? (
+          <img
+            src={src}
+            alt={card.title}
+            draggable={false}
+            className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
+          />
+        ) : (
+          <div className="text-[13px] text-white/60">No image data for this card</div>
+        )}
+
+        {index > 0 && (
+          <button
+            type="button"
+            onClick={() => setFocused(siblings[index - 1].id)}
+            className="absolute left-3 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20"
+            title="Previous (←)"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+        )}
+        {index < siblings.length - 1 && (
+          <button
+            type="button"
+            onClick={() => setFocused(siblings[index + 1].id)}
+            className="absolute right-3 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20"
+            title="Next (→)"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** File preview: Chromium's built-in viewer over duju:// handles pdf (and
+ *  plain text) — everything else gets an info panel with Reveal. */
+function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> }) {
+  const setFocused = useBoard((s) => s.setFocused)
+  const revealCard = useBoard((s) => s.revealCard)
+  const previewable = ["pdf", "txt", "md", "csv"].includes(card.data.ext)
+
+  return (
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setFocused(null)
+      }}
+      className="fixed inset-0 z-40 flex flex-col bg-black/80 backdrop-blur-sm"
+    >
+      <div className="flex shrink-0 items-center gap-2 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setFocused(null)}
+          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/80 hover:bg-white/10"
+          title="Close (Esc)"
+        >
+          <X className="size-4" />
+        </button>
+        <span className="truncate text-[13px] font-medium text-white/90">{card.title}</span>
+        <span className="text-[11px] text-white/50">{card.data.sizeLabel}</span>
+        <div className="flex-1" />
+        <button
+          type="button"
+          onClick={() => revealCard(card.id)}
+          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-medium text-white/80 hover:bg-white/10"
+        >
+          <FolderSearch className="size-3.5" /> Reveal in Finder
+        </button>
+      </div>
+
+      {previewable ? (
+        <div className="min-h-0 flex-1 px-6 pb-6">
+          <iframe
+            src={`duju://${card.data.vaultPath}`}
+            title={card.title}
+            className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
+          />
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 pb-10">
+          <FileText className="size-8 text-white/40" />
+          <div className="text-[13px] font-medium text-white/80">{card.title}</div>
+          <div className="text-[11.5px] text-white/50">{card.data.sizeLabel} · no inline preview</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function FocusedCard() {
   const focusedId = useBoard((s) => s.focusedId)
   const card = useBoard((s) => s.cards.find((c) => c.id === focusedId))
@@ -151,7 +323,10 @@ export function FocusedCard() {
     if (card && !preview) bodyRef.current?.focus()
   }, [card, preview])
 
-  if (!card || (card.type !== "note" && card.type !== "prompt")) return null
+  if (!card) return null
+  if (card.type === "media") return <MediaViewer card={card} />
+  if (card.type === "file") return <FileViewer card={card} />
+  if (card.type !== "note" && card.type !== "prompt") return null
 
   const isNote = card.type === "note"
   const body = isNote ? card.data.markdown : card.data.body

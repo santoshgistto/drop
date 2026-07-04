@@ -90,10 +90,12 @@ const importOne = (root: string, filePath: string): SerializedCard | "skipped" |
 
     let thumb: string | undefined
     let dims = ""
+    let size: { width: number; height: number } | undefined
     try {
       const img = nativeImage.createFromPath(dest)
       if (!img.isEmpty()) {
         const { width, height } = img.getSize()
+        size = { width, height }
         dims = ` · ${width}×${height}`
         const resized = width > 640 ? img.resize({ width: 640 }) : img
         const thumbAbs = path.join(root, "vault", "thumbs", `${id}.png`)
@@ -115,6 +117,7 @@ const importOne = (root: string, filePath: string): SerializedCard | "skipped" |
         hue: Math.floor(Math.random() * 360),
         vaultPath: path.posix.join("vault", "media", path.basename(dest)),
         thumb,
+        ...size,
       },
     }
   }
@@ -174,10 +177,12 @@ const importImageUrl = async (root: string, url: string): Promise<SerializedCard
 
   let thumb: string | undefined
   let dims = ""
+  let size: { width: number; height: number } | undefined
   try {
     const img = nativeImage.createFromBuffer(buf)
     if (!img.isEmpty()) {
       const { width, height } = img.getSize()
+      size = { width, height }
       dims = ` · ${width}×${height}`
       const resized = width > 640 ? img.resize({ width: 640 }) : img
       const thumbAbs = path.join(root, "vault", "thumbs", `${id}.png`)
@@ -199,6 +204,7 @@ const importImageUrl = async (root: string, url: string): Promise<SerializedCard
       hue: Math.floor(Math.random() * 360),
       vaultPath: path.posix.join("vault", "media", path.basename(dest)),
       thumb,
+      ...size,
     },
   }
 }
@@ -241,10 +247,12 @@ export const registerImportIpc = () => {
     fs.writeFileSync(dest, buf)
     let thumb: string | undefined
     let dims = ""
+    let size: { width: number; height: number } | undefined
     try {
       const img = nativeImage.createFromBuffer(buf)
       if (!img.isEmpty()) {
         const { width, height } = img.getSize()
+        size = { width, height }
         dims = ` · ${width}×${height}`
         const resized = width > 640 ? img.resize({ width: 640 }) : img
         const thumbAbs = path.join(root, "vault", "thumbs", `${id}.png`)
@@ -265,6 +273,7 @@ export const registerImportIpc = () => {
         hue: Math.floor(Math.random() * 360),
         vaultPath: path.posix.join("vault", "media", path.basename(dest)),
         thumb,
+        ...size,
       },
     } satisfies SerializedCard
   })

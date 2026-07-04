@@ -182,6 +182,7 @@ export function CardView({ card }: { card: Card }) {
   const patchData = useBoard((s) => s.patchData)
   const setFocused = useBoard((s) => s.setFocused)
   const openUrlCard = useBoard((s) => s.openUrlCard)
+  const revealCard = useBoard((s) => s.revealCard)
 
   const openable = (card.type === "note" || card.type === "prompt") && !arrange
   const showTools = hover && !arrange
@@ -200,9 +201,11 @@ export function CardView({ card }: { card: Card }) {
       <div
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
+        onClick={() => !arrange && setFocused(card.id)}
+        title={arrange ? undefined : "Click to preview"}
         className={cn(
           "relative h-full w-full overflow-hidden rounded-[var(--card-radius,0.75rem)]",
-          arrange ? "cursor-grab" : "cursor-default",
+          arrange ? "cursor-grab" : "cursor-zoom-in",
         )}
       >
         <MediaThumb hue={card.data.hue} thumb={card.data.thumb} />
@@ -217,11 +220,13 @@ export function CardView({ card }: { card: Card }) {
       <div
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
+        onClick={() => !arrange && revealCard(card.id)}
+        title={arrange ? undefined : "Reveal in Finder"}
         className={cn(
           "relative flex h-full w-full items-center gap-3 border px-4", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
           "bg-card",
-          arrange ? "cursor-grab" : "cursor-default",
+          arrange ? "cursor-grab" : "cursor-pointer",
         )}
       >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/30">
@@ -376,11 +381,13 @@ export function CardView({ card }: { card: Card }) {
     <div
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      onClick={() => !arrange && setFocused(card.id)}
+      title={arrange ? undefined : "Click to preview"}
       className={cn(
         "relative flex h-full w-full items-center gap-3 border px-4", "rounded-[var(--card-radius,0.75rem)]",
         hover ? "border-border" : "border-border/50",
         "bg-card",
-        arrange ? "cursor-grab" : "cursor-default",
+        arrange ? "cursor-grab" : "cursor-pointer",
       )}
     >
       <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">

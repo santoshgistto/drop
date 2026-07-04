@@ -39,7 +39,7 @@ export const serializedCardSchema = z.discriminatedUnion("type", [
   z.object({
     ...base,
     type: z.literal("media"),
-    data: z.object({ meta: z.string(), hue: z.number(), vaultPath: z.string().optional(), thumb: z.string().optional() }),
+    data: z.object({ meta: z.string(), hue: z.number(), vaultPath: z.string().optional(), thumb: z.string().optional(), width: z.number().optional(), height: z.number().optional() }),
   }),
   z.object({
     ...base,

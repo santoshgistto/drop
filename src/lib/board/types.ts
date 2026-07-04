@@ -39,6 +39,8 @@ export interface MediaData {
   vaultPath?: string
   /** Vault-relative thumbnail path (vault/thumbs/<id>.png), served via duju://. */
   thumb?: string
+  width?: number
+  height?: number
 }
 export interface FolderData {
   folderPath: string
