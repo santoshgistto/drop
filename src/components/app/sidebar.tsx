@@ -28,6 +28,7 @@ export function Sidebar() {
   const cards = useBoard((s) => s.cards)
   const spaceId = useBoard((s) => s.spaceId)
   const setSpace = useBoard((s) => s.setSpace)
+  const vaultPath = useBoard((s) => s.vaultPath)
 
   const counts = useMemo(() => {
     const m: Record<string, number> = {}
@@ -82,7 +83,9 @@ export function Sidebar() {
           <HardDrive className="size-[15px] text-muted-foreground" />
           <div>
             <div className="text-[11.5px] font-semibold text-foreground">Local vault</div>
-            <div className="text-[10.5px] text-muted-foreground">{cards.length} items · on this Mac</div>
+            <div className="truncate text-[10.5px] text-muted-foreground" title={vaultPath ?? undefined}>
+            {cards.length} items{vaultPath ? ` · ${vaultPath.split("/").slice(-2).join("/")}` : " · on this Mac"}
+          </div>
           </div>
         </CardContent>
       </CardUI>

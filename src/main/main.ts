@@ -1,6 +1,7 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain } from "electron"
 import path from "node:path"
 import fs from "node:fs"
+import { registerVaultIpc } from "./vault"
 
 const createWindow = () => {
   const mainWindow = new BrowserWindow({
@@ -8,7 +9,7 @@ const createWindow = () => {
     height: 800,
     titleBarStyle: "default",
     webPreferences: {
-      preload: path.join(__dirname, "../preload/preload.js"),
+      preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
     },
@@ -24,6 +25,7 @@ const createWindow = () => {
 }
 
 // IPC handlers
+registerVaultIpc()
 ipcMain.handle("clipboard:read", () => clipboard.readText())
 ipcMain.handle("clipboard:write", (_e, text: string) => clipboard.writeText(text))
 

@@ -27,6 +27,46 @@ function useWindowWidth() {
   return w
 }
 
+/** Renders [[card-id]] / [[card-id|Label]] wikilinks as card chips.
+ *  Note/prompt targets open in the focused view; url targets open in the browser. */
+function WikiText({ text }: { text: string }) {
+  const cards = useBoard((s) => s.cards)
+  const setFocused = useBoard((s) => s.setFocused)
+
+  const parts = text.split(/(\[\[[^\]]+\]\])/g)
+  return (
+    <>
+      {parts.map((part, i) => {
+        const m = part.match(/^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/)
+        if (!m) return <span key={i}>{part}</span>
+        const target = cards.find((c) => c.id === m[1].trim())
+        const label = m[2]?.trim() || target?.title || m[1].trim()
+        if (!target)
+          return (
+            <span key={i} className="rounded bg-muted px-1 text-muted-foreground line-through">
+              {label}
+            </span>
+          )
+        const Icon = TYPE_ICON[target.type]
+        return (
+          <button
+            key={i}
+            type="button"
+            onClick={() => {
+              if (target.type === "note" || target.type === "prompt") setFocused(target.id)
+              else if (target.type === "url") window.open(target.data.url, "_blank")
+            }}
+            className="inline-flex translate-y-px cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-[12.5px] font-medium text-foreground hover:border-primary"
+          >
+            <Icon className="size-3 text-muted-foreground" />
+            {label}
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
 function MdPreview({ text }: { text: string }) {
   return (
     <div className="text-[14.5px] leading-relaxed text-muted-foreground">
@@ -47,7 +87,9 @@ function MdPreview({ text }: { text: string }) {
           return (
             <div key={i} className="my-0.5 flex gap-2">
               <span className="text-primary">•</span>
-              <span>{ln.slice(2)}</span>
+              <span>
+                <WikiText text={ln.slice(2)} />
+              </span>
             </div>
           )
         const num = ln.match(/^(\d+)\. /)
@@ -55,13 +97,15 @@ function MdPreview({ text }: { text: string }) {
           return (
             <div key={i} className="my-0.5 flex gap-2">
               <span className="tabular-nums text-primary">{num[1]}.</span>
-              <span>{ln.replace(/^\d+\. /, "")}</span>
+              <span>
+                <WikiText text={ln.replace(/^\d+\. /, "")} />
+              </span>
             </div>
           )
         if (ln.trim() === "") return <div key={i} className="h-2.5" />
         return (
           <p key={i} className="my-0.5">
-            {ln}
+            <WikiText text={ln} />
           </p>
         )
       })}

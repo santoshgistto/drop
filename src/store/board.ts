@@ -2,6 +2,7 @@ import { toast } from "sonner"
 import { create } from "zustand"
 import type { Layout } from "react-grid-layout"
 import { SEED_CARDS, SEED_SPACES } from "@/lib/board/seed"
+import { fromVaultSnapshot, toVaultSnapshot } from "@/lib/board/serialize"
 import {
   domainOf,
   isUrlText,
@@ -28,6 +29,20 @@ interface BoardState {
   arrange: boolean
   draftType: CardType | null
   focusedId: string | null
+  hydrated: boolean
+  /** Electron only: no vault location chosen yet — show the setup screen. */
+  needsVaultSetup: boolean
+  vaultPath: string | null
+  vaultName: string
+
+  /** Load the vault (Electron) or localStorage (web dev) into the store. */
+  hydrate: () => Promise<void>
+  /** First-run: pick a folder (Obsidian-style) and load or initialize it. */
+  chooseVault: (mode: "create" | "open", name?: string) => Promise<void>
+  /** Rename the vault: display name + folder on disk. */
+  renameVault: (name: string) => Promise<void>
+  /** Switch to a different existing vault folder. */
+  switchVault: () => Promise<void>
 
   setSpace: (id: string) => void
   setQuery: (q: string) => void
@@ -113,6 +128,103 @@ export const useBoard = create<BoardState>((set, get) => ({
   arrange: false,
   draftType: null,
   focusedId: null,
+  hydrated: false,
+  needsVaultSetup: false,
+  vaultPath: null,
+  vaultName: "duju",
+
+  hydrate: async () => {
+    try {
+      const vault = window.electronAPI?.vault
+      if (!vault && navigator.userAgent.includes("Electron")) {
+        // Running in Electron without the bridge = broken preload. Scream, don't whisper.
+        console.error("Preload bridge missing — vault disabled, falling back to memory only")
+        toast.error("Vault unavailable: preload bridge failed to load")
+      }
+      if (vault) {
+        const status = await vault.status()
+        if (!status.configured) {
+          set({ needsVaultSetup: true, hydrated: true })
+          return
+        }
+        set({ vaultPath: status.path })
+        const snapshot = await vault.load()
+        if (snapshot && snapshot.spaces.length > 0) {
+          const { spaces, cards } = fromVaultSnapshot(snapshot)
+          set({
+            spaces,
+            cards,
+            spaceId: spaces[0]?.id ?? "dev",
+            vaultName: snapshot.name,
+            hydrated: true,
+          })
+          return
+        }
+        // Configured but empty vault: seed the board, then materialize it on disk.
+        set({ hydrated: true })
+        await vault.save(toVaultSnapshot(get().spaces, get().cards, get().vaultName))
+        return
+      }
+      // Web dev fallback (pnpm dev:web): plain localStorage snapshot.
+      const raw = localStorage.getItem("duju-vault")
+      if (raw) {
+        const { spaces, cards } = fromVaultSnapshot(JSON.parse(raw))
+        set({ spaces, cards, spaceId: spaces[0]?.id ?? "dev" })
+      }
+    } catch (err) {
+      console.error("vault hydrate failed; falling back to seed", err)
+    } finally {
+      set({ hydrated: true })
+    }
+  },
+
+  chooseVault: async (mode, name) => {
+    const vault = window.electronAPI?.vault
+    if (!vault) return
+    try {
+      const result = await vault.choose(mode, name)
+      if (!result) return // dialog cancelled
+      if (result.error) {
+        toast.error(result.error)
+        return
+      }
+      set({
+        needsVaultSetup: false,
+        hydrated: false,
+        vaultPath: result.path,
+        vaultName: result.name ?? name ?? "duju",
+      })
+      await get().hydrate()
+      toast.success(
+        result.hasVault ? `Opened vault at ${result.path}` : `Vault created at ${result.path}`,
+      )
+    } catch (err) {
+      console.error("vault choose failed", err)
+      toast.error("Could not set up the vault — see console for details")
+    }
+  },
+
+  renameVault: async (name) => {
+    const vault = window.electronAPI?.vault
+    const trimmed = name.trim()
+    if (!trimmed) return
+    if (!vault) {
+      set({ vaultName: trimmed })
+      return
+    }
+    try {
+      const result = await vault.rename(trimmed)
+      set({ vaultName: result.name, vaultPath: result.path })
+      toast.success(`Vault renamed to "${result.name}"`)
+    } catch (err) {
+      console.error("vault rename failed", err)
+      toast.error(err instanceof Error ? err.message : "Could not rename the vault")
+    }
+  },
+
+  switchVault: async () => {
+    await get().chooseVault("open")
+  },
 
   setSpace: (id) => set({ spaceId: id, draftType: null, focusedId: null }),
   setQuery: (query) => set({ query }),
@@ -189,3 +301,32 @@ export const useBoard = create<BoardState>((set, get) => ({
       }),
     })),
 }))
+
+/* ------------------------------------------------------------ write-behind
+   Any change to spaces/cards persists to the vault (Electron) or localStorage
+   (web dev) after a short debounce — RGL emits layout changes continuously
+   during drags, and atomic writes in main keep the vault safe regardless. */
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+
+useBoard.subscribe((state, prev) => {
+  if (!state.hydrated) return
+  if (state.cards === prev.cards && state.spaces === prev.spaces) return
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => {
+    const { spaces, cards, vaultName } = useBoard.getState()
+    const snapshot = toVaultSnapshot(spaces, cards, vaultName)
+    const vault = window.electronAPI?.vault
+    if (vault) {
+      void vault.save(snapshot).catch((err) => {
+        console.error("vault save failed", err)
+        toast.error("Saving to vault failed — your last change may not be on disk")
+      })
+    } else {
+      try {
+        localStorage.setItem("duju-vault", JSON.stringify(snapshot))
+      } catch {
+        /* storage full/unavailable — non-fatal in web dev */
+      }
+    }
+  }, 500)
+})

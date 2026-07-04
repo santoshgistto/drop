@@ -1,9 +1,12 @@
 import { Search } from "lucide-react"
 import { useEffect } from "react"
+import { Spinner } from "@/components/ui/spinner"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CaptureDock } from "@/components/app/capture-dock"
 import { BentoBoard } from "@/components/board/bento-board"
 import { FocusedCard } from "@/components/board/focused-card"
+import { VaultSetup } from "@/components/app/vault-setup"
+import { Toaster } from "@/components/ui/sonner"
 import { useBoard } from "@/store/board"
 import { Input } from "@/components/ui/input"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
@@ -57,6 +60,31 @@ function usePasteCapture() {
 
 export function App() {
   usePasteCapture()
+  const hydrated = useBoard((s) => s.hydrated)
+  const hydrate = useBoard((s) => s.hydrate)
+
+  useEffect(() => {
+    void hydrate()
+  }, [hydrate])
+
+  const needsVaultSetup = useBoard((s) => s.needsVaultSetup)
+
+  if (!hydrated) {
+    return (
+      <div className="flex h-svh items-center justify-center bg-paper">
+        <Spinner className="size-5 text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (needsVaultSetup) {
+    return (
+      <>
+        <VaultSetup />
+        <Toaster position="bottom-center" />
+      </>
+    )
+  }
 
   return (
     <SidebarProvider>
@@ -69,6 +97,7 @@ export function App() {
       </SidebarInset>
       <CaptureDock />
       <FocusedCard />
+      <Toaster position="bottom-center" offset={{ bottom: 96 }} mobileOffset={{ bottom: 96 }} />
     </SidebarProvider>
   )
 }

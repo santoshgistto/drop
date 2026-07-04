@@ -1,3 +1,11 @@
 packages: []
 
+allowBuilds:
+  esbuild: true
+  msw: false
+  electron: true
+  electron-winstaller: false
+  "@electron/rebuild": false
+
 minimumReleaseAge: 0
+blockExoticSubdeps: false

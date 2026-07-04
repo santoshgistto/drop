@@ -13,11 +13,34 @@ import {
   SidebarMenuItem,
   SidebarMenuBadge,
 } from "@/components/ui/sidebar"
-import { HardDrive, Plus } from "lucide-react"
+import { FolderInput, HardDrive, MoreHorizontal, Pencil, Plus } from "lucide-react"
+import { useState } from "react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const spaces = useBoard((s) => s.spaces)
   const cards = useBoard((s) => s.cards)
+  const vaultPath = useBoard((s) => s.vaultPath)
+  const vaultName = useBoard((s) => s.vaultName)
+  const renameVault = useBoard((s) => s.renameVault)
+  const switchVault = useBoard((s) => s.switchVault)
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [draftName, setDraftName] = useState("")
   const spaceId = useBoard((s) => s.spaceId)
   const setSpace = useBoard((s) => s.setSpace)
 
@@ -82,16 +105,69 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton>
-              <HardDrive />
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">Local vault</span>
-                <span className="truncate text-xs">{cards.length} items · on this Mac</span>
-              </div>
-            </SidebarMenuButton>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<SidebarMenuButton />}>
+                  <HardDrive />
+                  <div className="grid flex-1 text-left text-sm leading-tight">
+                    <span className="truncate font-medium">{vaultName}</span>
+                    <span className="truncate text-xs" title={vaultPath ?? undefined}>
+                      {cards.length} items{vaultPath ? ` · ${vaultPath.split("/").slice(-2).join("/")}` : " · on this Mac"}
+                    </span>
+                  </div>
+                  <MoreHorizontal className="ml-auto size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="start" className="w-52">
+                <DropdownMenuItem
+                  onClick={() => {
+                    setDraftName(vaultName)
+                    setRenameOpen(true)
+                  }}
+                >
+                  <Pencil className="size-4" /> Rename vault
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void switchVault()}>
+                  <FolderInput className="size-4" /> Switch vault
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+
+      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Rename vault</DialogTitle>
+            <DialogDescription>Renames the vault folder on disk as well.</DialogDescription>
+          </DialogHeader>
+          <Input
+            value={draftName}
+            onChange={(e) => setDraftName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && draftName.trim()) {
+                setRenameOpen(false)
+                void renameVault(draftName)
+              }
+            }}
+            placeholder="Vault name"
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!draftName.trim()}
+              onClick={() => {
+                setRenameOpen(false)
+                void renameVault(draftName)
+              }}
+            >
+              Rename
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Sidebar>
   )
 }
