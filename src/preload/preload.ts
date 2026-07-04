@@ -24,6 +24,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
     selectImportPaths: (kind: "file" | "media" | "folder") =>
       ipcRenderer.invoke("dialog:selectImportPaths", kind) as Promise<string[]>,
   },
+  clips: {
+    capture: (url: string, cardId: string) =>
+      ipcRenderer.invoke("clips:capture", url, cardId) as Promise<string | null>,
+  },
   meta: {
     fetchUrl: (url: string) =>
       ipcRenderer.invoke("meta:fetchUrl", url) as Promise<{

@@ -24,7 +24,7 @@ const base = {
 
 /** Cards as they appear inside space.json. Note/prompt bodies live in .md files, not here. */
 export const serializedCardSchema = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("url"), data: z.object({ url: z.string(), note: z.string().optional(), description: z.string().optional(), favicon: z.string().optional() }) }),
+  z.object({ ...base, type: z.literal("url"), data: z.object({ url: z.string(), note: z.string().optional(), description: z.string().optional(), favicon: z.string().optional(), clip: z.string().optional(), clipFocus: z.number().min(0).max(100).optional(), clipTakenAt: z.string().optional() }) }),
   z.object({ ...base, type: z.literal("note"), data: z.object({ file: z.string() }) }),
   z.object({
     ...base,

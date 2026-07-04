@@ -5,6 +5,7 @@ import fs from "node:fs"
 import { registerVaultIpc, getConfiguredRoot } from "./vault"
 import { registerImportIpc } from "./import-files"
 import { registerUrlMetaIpc } from "./url-meta"
+import { registerClipsIpc } from "./clips"
 
 // duju:// serves files from inside the vault (media thumbnails etc.) to the
 // renderer without disabling webSecurity. Must be declared before app.ready.
@@ -40,6 +41,7 @@ const createWindow = () => {
 registerVaultIpc()
 registerImportIpc()
 registerUrlMetaIpc()
+registerClipsIpc()
 
 /** Reveal a vault-relative or absolute path in Finder. */
 ipcMain.handle("shell:reveal", (_e, target: string) => {

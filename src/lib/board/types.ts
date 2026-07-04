@@ -17,6 +17,12 @@ export interface UrlData {
   description?: string
   /** vault-relative favicon path, served via duju:// */
   favicon?: string
+  /** vault-relative page snapshot (vault/clips/<id>.png), served via duju:// */
+  clip?: string
+  /** which part of the (full-page) clip the card face shows: 0 = top, 100 = bottom */
+  clipFocus?: number
+  /** ISO timestamp of the snapshot */
+  clipTakenAt?: string
 }
 export interface NoteData {
   markdown: string

@@ -13,8 +13,9 @@ import {
   Trash2,
   ExternalLink,
   FolderSearch,
+  RefreshCw,
 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { ComponentType } from "react"
 import { cn } from "@/lib/utils"
 import { domainOf, SIZE_PRESETS, type Card, type CardType } from "@/lib/board/types"
@@ -62,13 +63,25 @@ export const EDGE: Record<CardType, string> = {
 /** Placeholder media thumbnail — abstract shapes. */
 function MediaThumb({ hue, thumb }: { hue: number; thumb?: string }) {
   if (thumb) {
+    const src = `duju://${thumb}`
     return (
-      <img
-        src={`duju://${thumb}`}
-        alt=""
-        draggable={false}
-        className="block h-full w-full object-cover"
-      />
+      <div className="relative h-full w-full overflow-hidden">
+        {/* ambient fill: the image itself, blurred, covers the cell */}
+        <img
+          src={src}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
+        />
+        {/* the actual image, complete, never cropped */}
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          className="relative z-10 h-full w-full object-contain"
+        />
+      </div>
     )
   }
   return (
@@ -88,6 +101,57 @@ function MediaThumb({ hue, thumb }: { hue: number; thumb?: string }) {
 }
 
 /** Minimal hover toolbar — size presets + actions. */
+/** The url card's snapshot window. Drag vertically to choose which part of the
+ *  full-page clip the card shows (object-position pan, persisted as clipFocus). */
+function ClipPane({
+  card,
+  onPan,
+  suppressClickRef,
+}: {
+  card: Extract<Card, { type: "url" }>
+  onPan: (focus: number) => void
+  suppressClickRef: React.MutableRefObject<boolean>
+}) {
+  const [focus, setFocusPos] = useState(card.data.clipFocus ?? 0)
+  const drag = useRef<{ startY: number; startFocus: number; moved: boolean } | null>(null)
+
+  useEffect(() => setFocusPos(card.data.clipFocus ?? 0), [card.data.clipFocus])
+
+  return (
+    <div
+      className="no-drag min-h-0 flex-1 cursor-ns-resize overflow-hidden rounded-lg border border-border/50"
+      title="Drag to choose what this card shows"
+      onPointerDown={(e) => {
+        drag.current = { startY: e.clientY, startFocus: focus, moved: false }
+        ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        if (!drag.current) return
+        const dy = e.clientY - drag.current.startY
+        if (Math.abs(dy) > 3) drag.current.moved = true
+        // dragging down reveals content above -> decrease focus
+        const next = Math.min(100, Math.max(0, drag.current.startFocus - dy * 0.45))
+        setFocusPos(next)
+      }}
+      onPointerUp={() => {
+        if (drag.current?.moved) {
+          suppressClickRef.current = true
+          onPan(Math.round(focus))
+        }
+        drag.current = null
+      }}
+    >
+      <img
+        src={`duju://${card.data.clip}?t=${card.data.clipTakenAt ?? ""}`}
+        alt=""
+        draggable={false}
+        className="pointer-events-none h-full w-full object-cover"
+        style={{ objectPosition: `50% ${focus}%` }}
+      />
+    </div>
+  )
+}
+
 function CardToolbar({
   card,
   copied,
@@ -101,6 +165,7 @@ function CardToolbar({
   const setCardSize = useBoard((s) => s.setCardSize)
   const revealCard = useBoard((s) => s.revealCard)
   const openUrlCard = useBoard((s) => s.openUrlCard)
+  const captureClip = useBoard((s) => s.captureClip)
 
   const copyValue =
     card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : null
@@ -109,7 +174,7 @@ function CardToolbar({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="no-drag absolute top-1.5 right-1.5 flex gap-0.5 rounded-lg border border-border/60 bg-background/90 p-0.5 shadow-sm backdrop-blur-md"
+      className="no-drag absolute top-1.5 right-1.5 z-20 flex gap-0.5 rounded-lg border border-border/60 bg-background/90 p-0.5 shadow-sm backdrop-blur-md"
     >
       {copyValue && (
         <Tooltip>
@@ -127,6 +192,16 @@ function CardToolbar({
             <ExternalLink className="size-3" />
           </TooltipTrigger>
           <TooltipContent>Open in browser</TooltipContent>
+        </Tooltip>
+      )}
+      {card.type === "url" && (
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button variant="ghost" size="icon-xs" onClick={() => void captureClip(card.id)} />}
+          >
+            <RefreshCw className="size-3" />
+          </TooltipTrigger>
+          <TooltipContent>{card.data.clip ? "Retake snapshot" : "Capture snapshot"}</TooltipContent>
         </Tooltip>
       )}
       {revealable && (
@@ -176,12 +251,12 @@ function CardToolbar({
 
 export function CardView({ card }: { card: Card }) {
   const [hover, setHover] = useState(false)
+  const suppressClickRef = useRef(false)
   const [copied, setCopied] = useState(false)
   const arrange = useBoard((s) => s.arrange)
   const renameCard = useBoard((s) => s.renameCard)
   const patchData = useBoard((s) => s.patchData)
   const setFocused = useBoard((s) => s.setFocused)
-  const openUrlCard = useBoard((s) => s.openUrlCard)
   const revealCard = useBoard((s) => s.revealCard)
 
   const openable = (card.type === "note" || card.type === "prompt") && !arrange
@@ -258,8 +333,14 @@ export function CardView({ card }: { card: Card }) {
       <div
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
-        onClick={() => !arrange && openUrlCard(card.id)}
-        title={arrange ? undefined : card.data.url}
+        onClick={() => {
+          if (suppressClickRef.current) {
+            suppressClickRef.current = false
+            return
+          }
+          if (!arrange) setFocused(card.id)
+        }}
+        title={arrange ? undefined : "Click to preview snapshot"}
         className={cn(
           "relative flex h-full w-full flex-col border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
@@ -287,20 +368,24 @@ export function CardView({ card }: { card: Card }) {
               className="text-[13px] font-medium text-foreground"
               clamp={1}
             />
-            <p className="mt-px truncate text-[11px] text-muted-foreground">
-              {domainOf(card.data.url)}
-            </p>
           </div>
         </div>
 
         {card.grid.h > 1 && (
           <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1.5">
-            {!card.data.note && card.data.description && (
-              <p className="line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground/80">
-                {card.data.description}
-              </p>
+            {card.data.clip ? (
+              <ClipPane card={card} onPan={(focus) => patchData(card.id, { clipFocus: focus })} suppressClickRef={suppressClickRef} />
+            ) : (
+              !card.data.note &&
+              card.data.description && (
+                <p className="line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground/80">
+                  {card.data.description}
+                </p>
+              )
             )}
-            <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
+            {(card.data.note || !card.data.clip) && (
+              <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
+            )}
           </div>
         )}
 

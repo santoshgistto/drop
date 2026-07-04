@@ -1,17 +1,22 @@
 import {
   ArrowLeft,
+  Check,
   ChevronLeft,
   ChevronRight,
   Copy,
+  ExternalLink,
   Eye,
   FileText,
   FolderSearch,
+  Link2,
   Maximize2,
   Pencil,
+  RefreshCw,
   X,
 } from "lucide-react"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { domainOf } from "@/lib/board/types"
 import type { Card as CardType_Media } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "./card-view"
@@ -289,6 +294,140 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
   )
 }
 
+/** Snapshot peek for url cards (Arc-style): static capture with timestamp,
+ *  "won't refresh" label, and a floating action pill. Opening the live site
+ *  is an explicit action here — never the default. */
+function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }) {
+  const setFocused = useBoard((s) => s.setFocused)
+  const openUrlCard = useBoard((s) => s.openUrlCard)
+  const captureClip = useBoard((s) => s.captureClip)
+  const [capturing, setCapturing] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const autoFired = useRef(false)
+
+  const retake = async () => {
+    setCapturing(true)
+    await captureClip(card.id)
+    setCapturing(false)
+  }
+
+  // First open of a card without a snapshot: capture automatically.
+  useEffect(() => {
+    if (!card.data.clip && !autoFired.current) {
+      autoFired.current = true
+      void retake()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card.id])
+
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(card.data.url).catch(() => {})
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1200)
+  }
+
+  const taken = card.data.clipTakenAt ? new Date(card.data.clipTakenAt) : null
+  const stamp = taken
+    ? `${taken.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · ${taken.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+    : null
+
+  return (
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setFocused(null)
+      }}
+      className="fixed inset-0 z-40 flex flex-col bg-paper"
+    >
+      {/* mono header: timestamp left, source url right */}
+      <div className="flex shrink-0 items-center gap-3 px-6 py-4 font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
+        <button
+          type="button"
+          onClick={() => setFocused(null)}
+          className="flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-foreground/5"
+          title="Close (Esc)"
+        >
+          <X className="size-4 text-foreground" />
+        </button>
+        <span className="truncate">
+          {capturing ? "Capturing…" : stamp ? `${stamp} · Won't refresh` : "Snapshot"}
+        </span>
+        <div className="flex-1" />
+        <span className="hidden max-w-[40%] truncate sm:block">{card.data.url}</span>
+      </div>
+
+      {/* the snapshot */}
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-6 pb-24"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setFocused(null)
+        }}
+      >
+        {card.data.clip ? (
+          <img
+            src={`duju://${card.data.clip}?t=${card.data.clipTakenAt ?? ""}`}
+            alt={card.title}
+            draggable={false}
+            className={cn(
+              "mx-auto w-full max-w-5xl rounded-xl border border-border/60 shadow-xl shadow-foreground/10",
+              capturing && "opacity-50",
+            )}
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
+            {capturing ? (
+              <>
+                <RefreshCw className="size-5 animate-spin" />
+                <span className="text-[13px]">Taking a snapshot of {domainOf(card.data.url)}…</span>
+              </>
+            ) : (
+              <>
+                <span className="text-[13px]">No snapshot yet</span>
+                <button
+                  type="button"
+                  onClick={() => void retake()}
+                  className="cursor-pointer rounded-md bg-foreground px-3 py-1.5 text-[12px] font-medium text-background"
+                >
+                  Capture snapshot
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* floating action pill */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-6 flex justify-center">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-foreground/95 px-2 py-1.5 shadow-2xl shadow-foreground/30 backdrop-blur">
+          <button
+            type="button"
+            onClick={() => void retake()}
+            title="Retake snapshot"
+            className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15"
+          >
+            <RefreshCw className={cn("size-4", capturing && "animate-spin")} />
+          </button>
+          <button
+            type="button"
+            onClick={() => openUrlCard(card.id)}
+            title="Open in browser"
+            className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15"
+          >
+            <ExternalLink className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={copyLink}
+            title="Copy link"
+            className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15"
+          >
+            {copied ? <Check className="size-4 text-green-400" /> : <Link2 className="size-4" />}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function FocusedCard() {
   const focusedId = useBoard((s) => s.focusedId)
   const card = useBoard((s) => s.cards.find((c) => c.id === focusedId))
@@ -326,6 +465,7 @@ export function FocusedCard() {
   if (!card) return null
   if (card.type === "media") return <MediaViewer card={card} />
   if (card.type === "file") return <FileViewer card={card} />
+  if (card.type === "url") return <ClipViewer card={card} />
   if (card.type !== "note" && card.type !== "prompt") return null
 
   const isNote = card.type === "note"

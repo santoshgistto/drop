@@ -1,0 +1,142 @@
+import { BrowserWindow, ipcMain } from "electron"
+import fs from "node:fs"
+import path from "node:path"
+import { getConfiguredRoot } from "./vault"
+
+/**
+ * Web clips (PLAN.md v0.5, pulled forward): a snapshot of the page saved into
+ * vault/clips/<cardId>.png. Snapshot-not-live-embed, per the long-standing
+ * plan decision — a screenshot is better for a shoebox than an iframe.
+ *
+ * Captures run through a serial queue in ONE hidden, sandboxed BrowserWindow:
+ * ten pasted links must not spawn ten Chromiums. The window is created lazily
+ * and destroyed when the queue drains. Every failure resolves to null — the
+ * url card simply keeps its favicon + description.
+ */
+
+const CAPTURE_W = 1280
+const CAPTURE_H = 800
+/** Full-page cap: infinite-scroll pages get cut here rather than producing 100k-px PNGs. */
+const MAX_PAGE_H = 6000
+const OUTPUT_W = 900
+const LOAD_TIMEOUT_MS = 15000
+const SETTLE_MS = 1800
+
+interface Job {
+  url: string
+  cardId: string
+  resolve: (clip: string | null) => void
+}
+
+const queue: Job[] = []
+let running = false
+let win: BrowserWindow | null = null
+
+const getWindow = (): BrowserWindow => {
+  if (win && !win.isDestroyed()) return win
+  win = new BrowserWindow({
+    show: false,
+    width: CAPTURE_W,
+    height: CAPTURE_H,
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      // clips are read-only visits: no popups, no media autoplay noise
+      autoplayPolicy: "user-gesture-required",
+    },
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }))
+  win.webContents.setAudioMuted(true)
+  win.webContents.session.on("will-download", (e) => e.preventDefault())
+  return win
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+const loadWithTimeout = (w: BrowserWindow, url: string) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("load timeout")), LOAD_TIMEOUT_MS)
+    w.webContents
+      .loadURL(url)
+      .then(() => {
+        clearTimeout(timer)
+        resolve()
+      })
+      .catch((err) => {
+        clearTimeout(timer)
+        reject(err)
+      })
+  })
+
+const captureOne = async (job: Job): Promise<string | null> => {
+  const root = getConfiguredRoot()
+  if (!root || !/^https?:\/\//i.test(job.url)) return null
+
+  const w = getWindow()
+  await loadWithTimeout(w, job.url)
+  await sleep(SETTLE_MS) // lazy images, fonts, cookie banners settling
+
+  // Full-page capture: scroll through to trigger lazy loading, measure the
+  // document, grow the hidden window to (capped) full height, then shoot.
+  let pageH = CAPTURE_H
+  try {
+    pageH = (await w.webContents.executeJavaScript(
+      `(async () => {
+        const d = document.scrollingElement || document.documentElement
+        const cap = ${MAX_PAGE_H}
+        for (let y = 0; y < Math.min(d.scrollHeight, cap); y += 700) {
+          window.scrollTo(0, y)
+          await new Promise((r) => setTimeout(r, 120))
+        }
+        window.scrollTo(0, 0)
+        return Math.min(Math.max(d.scrollHeight, ${CAPTURE_H}), cap)
+      })()`,
+      true,
+    )) as number
+  } catch {
+    /* pages that block script eval fall back to viewport capture */
+  }
+  w.setContentSize(CAPTURE_W, Math.round(pageH))
+  await sleep(450) // relayout after resize
+
+  const image = await w.webContents.capturePage()
+  w.setContentSize(CAPTURE_W, CAPTURE_H)
+  if (image.isEmpty()) return null
+  const resized = image.getSize().width > OUTPUT_W ? image.resize({ width: OUTPUT_W }) : image
+
+  const rel = path.posix.join("vault", "clips", `${job.cardId}.png`)
+  const abs = path.join(root, rel)
+  fs.mkdirSync(path.dirname(abs), { recursive: true })
+  fs.writeFileSync(abs, resized.toPNG())
+  return rel
+}
+
+const drain = async () => {
+  if (running) return
+  running = true
+  while (queue.length > 0) {
+    const job = queue.shift()!
+    try {
+      job.resolve(await captureOne(job))
+    } catch {
+      job.resolve(null)
+    }
+  }
+  running = false
+  if (win && !win.isDestroyed()) {
+    win.destroy()
+    win = null
+  }
+}
+
+export const registerClipsIpc = () => {
+  ipcMain.handle("clips:capture", (_e, url: string, cardId: string) => {
+    // ids become filenames — keep them boring
+    if (!/^[\w-]+$/.test(cardId)) return null
+    return new Promise<string | null>((resolve) => {
+      queue.push({ url, cardId, resolve })
+      void drain()
+    })
+  })
+}

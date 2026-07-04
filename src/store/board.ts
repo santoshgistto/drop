@@ -17,22 +17,22 @@ import {
   type Space,
 } from "@/lib/board/types"
 
-/** Place new items at y: Infinity so the compactor fills gaps automatically.
- *  Distribute x across columns using the count of existing cards. */
+/** First free w×h slot, scanning the occupancy top-to-bottom, left-to-right.
+ *  Guaranteed collision-free for arbitrary card sizes (the previous last-row
+ *  heuristic could overlap existing cards, which visually clipped new media). */
 function findNextPosition(cards: Card[], spaceId: string, w: number, h: number): { x: number; y: number } {
   const spaceCards = cards.filter((c) => c.spaceId === spaceId)
   if (spaceCards.length === 0) return { x: 0, y: 0 }
-  // Find the bottom of existing cards and place after
   const maxY = spaceCards.reduce((max, c) => Math.max(max, c.grid.y + c.grid.h), 0)
-  // Try to fit horizontally first on the last row
-  const lastRowY = maxY - h
-  for (let x = 0; x <= GRID_COLS - w; x++) {
-    const overlaps = spaceCards.some(
-      (c) => c.grid.x < x + w && c.grid.x + c.grid.w > x && c.grid.y < lastRowY + h && c.grid.y + c.grid.h > lastRowY,
+  const collides = (x: number, y: number) =>
+    spaceCards.some(
+      (c) => c.grid.x < x + w && c.grid.x + c.grid.w > x && c.grid.y < y + h && c.grid.y + c.grid.h > y,
     )
-    if (!overlaps) return { x, y: lastRowY }
+  for (let y = 0; y <= maxY; y++) {
+    for (let x = 0; x <= GRID_COLS - w; x++) {
+      if (!collides(x, y)) return { x, y }
+    }
   }
-  // No space on last row, append below
   return { x: 0, y: maxY }
 }
 
@@ -96,6 +96,8 @@ interface BoardState {
   importImageBytes: (data: ArrayBuffer, mime: string) => Promise<void>
   /** Enrich a url card with fetched title/description/favicon. */
   fetchUrlMeta: (cardId: string) => Promise<void>
+  /** Snapshot the page into vault/clips and attach it to the card. */
+  captureClip: (cardId: string) => Promise<void>
   /** Reveal a card's backing file/folder in Finder. */
   revealCard: (id: string) => void
   /** Open a url card in the default browser. */
@@ -404,6 +406,27 @@ export const useBoard = create<BoardState>((set, get) => ({
     }
   },
 
+  captureClip: async (cardId) => {
+    const clips = window.electronAPI?.clips
+    if (!clips) return
+    const card = get().cards.find((c) => c.id === cardId)
+    if (!card || card.type !== "url") return
+    try {
+      const clip = await clips.capture(card.data.url, cardId)
+      if (!clip) return
+      const clipTakenAt = new Date().toISOString()
+      set((s) => ({
+        cards: s.cards.map((c) =>
+          c.id === cardId && c.type === "url"
+            ? { ...c, data: { ...c.data, clip, clipTakenAt } }
+            : c,
+        ),
+      }))
+    } catch {
+      /* clips are best-effort; card keeps favicon + description */
+    }
+  },
+
   revealCard: (id) => {
     const card = get().cards.find((c) => c.id === id)
     if (!card) return
@@ -488,7 +511,10 @@ export const useBoard = create<BoardState>((set, get) => ({
     set((s) => ({ cards: [...s.cards, card], draftType: null }))
     const label = spaces.find((sp) => sp.id === spaceId)?.label
     showToast(`${card.type === "url" ? "Link" : card.type[0].toUpperCase() + card.type.slice(1)} saved to ${label}`)
-    if (card.type === "url") void get().fetchUrlMeta(card.id)
+    if (card.type === "url") {
+      void get().fetchUrlMeta(card.id)
+      void get().captureClip(card.id)
+    }
   },
 
   addCaptured: (text) => {
@@ -499,7 +525,10 @@ export const useBoard = create<BoardState>((set, get) => ({
     set((s) => ({ cards: [...s.cards, card] }))
     const label = spaces.find((sp) => sp.id === spaceId)?.label
     showToast(`${type === "url" ? "Link" : "Note"} saved to ${label}`)
-    if (card.type === "url") void get().fetchUrlMeta(card.id)
+    if (card.type === "url") {
+      void get().fetchUrlMeta(card.id)
+      void get().captureClip(card.id)
+    }
   },
 
   renameCard: (id, title) =>

@@ -17,6 +17,9 @@ export interface ElectronAPI {
   dialogs: {
     selectImportPaths: (kind: "file" | "media" | "folder") => Promise<string[]>
   }
+  clips: {
+    capture: (url: string, cardId: string) => Promise<string | null>
+  }
   meta: {
     fetchUrl: (url: string) => Promise<{ title?: string; description?: string; favicon?: string }>
   }
