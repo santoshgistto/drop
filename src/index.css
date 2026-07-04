@@ -2,8 +2,56 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "react-grid-layout/css/styles.css";
 
 @custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------- duju tokens
+   Paper-desk surface, ink text, cobalt accent, one tint+edge pair per card
+   type. Kept alongside the shadcn tokens so ui/* components keep working. */
+@theme {
+    --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif;
+
+    --color-paper: #F4F3EE;
+    --color-ink: #22211C;
+    --color-ink-soft: #5C594E;
+    --color-mist: #8B8779;
+    --color-hairline: #E5E3D9;
+    --color-cobalt: #2E49E6;
+    --color-cobalt-soft: #EBEEFF;
+
+    --color-tint-url: #EEF3FF;
+    --color-edge-url: #C7D6FF;
+    --color-tint-note: #FFF7E3;
+    --color-edge-note: #F0DFA8;
+    --color-tint-prompt: #F4EEFF;
+    --color-edge-prompt: #DCCBFA;
+    --color-tint-file: #F0EFEA;
+    --color-edge-file: #DBD9CF;
+    --color-tint-media: #E8F0EA;
+    --color-edge-media: #C3D9C9;
+    --color-tint-folder: #FDF0E2;
+    --color-edge-folder: #EFCFA4;
+}
+
+/* RGL placeholder + resize handle, restyled to match the board */
+.react-grid-placeholder {
+    background: var(--color-cobalt) !important;
+    opacity: 0.12 !important;
+    border-radius: 1rem;
+}
+.react-grid-item > .react-resizable-handle {
+    opacity: 0;
+    transition: opacity 140ms ease;
+}
+.react-grid-item:hover > .react-resizable-handle {
+    opacity: 0.6;
+}
+.react-grid-item.react-draggable-dragging {
+    z-index: 20;
+}
+
 
 @theme inline {
     --font-heading: var(--font-sans);
