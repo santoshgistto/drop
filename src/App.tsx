@@ -1,7 +1,6 @@
 import { Search } from "lucide-react"
 import { useEffect } from "react"
 import { Spinner } from "@/components/ui/spinner"
-import { CaptureDock } from "@/components/app/capture-dock"
 import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
 import { BentoBoard } from "@/components/board/bento-board"
 import { FocusedCard } from "@/components/board/focused-card"
@@ -91,7 +90,6 @@ export function App() {
         <BentoBoard />
       </div>
       <WorkspaceTabsDock />
-      <CaptureDock />
       <div className="pointer-events-none fixed bottom-5 right-5 z-30">
         <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-border bg-card/80 px-3 py-2 shadow-2xl backdrop-blur-xl">
           <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">

@@ -1,8 +1,12 @@
+"use client"
+
 import { Check, Pencil } from "lucide-react"
-import { Dock, DockItem, DockSeparator } from "@/components/motion/dock"
+import { useState } from "react"
 import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
+import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/expandable-tabs"
+import { cn } from "@/lib/utils"
 
 const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "file", "media", "folder"]
 
@@ -13,32 +17,46 @@ export function CaptureDock() {
   const arrange = useBoard((s) => s.arrange)
   const toggleArrange = useBoard((s) => s.toggleArrange)
 
+  const items: ExpandableTabsItem[] = [
+    ...CAPTURE_TYPES.map((t) => {
+      const Icon = TYPE_ICON[t]
+      return {
+        id: t,
+        label: `New ${TYPE_LABEL[t].toLowerCase()}`,
+        icon: <Icon className="size-4" />,
+        content: null,
+      }
+    }),
+    {
+      id: "arrange",
+      label: arrange ? "Done" : "Arrange",
+      icon: arrange ? <Check className="size-4 text-primary" /> : <Pencil className="size-4" />,
+      content: null,
+    },
+  ]
+
+  const handleChange = (id: string | null) => {
+    if (!id) return
+    if (id === "arrange") {
+      toggleArrange()
+      return
+    }
+    const type = id as CardType
+    if (draftType === type) {
+      cancelDraft()
+    } else {
+      startDraft(type)
+    }
+  }
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
-      <div className="pointer-events-auto flex items-center justify-center gap-2">
-        <Dock>
-          {CAPTURE_TYPES.map((t) => {
-            const Icon = TYPE_ICON[t]
-            return (
-              <DockItem
-                key={t}
-                aria-label={`New ${TYPE_LABEL[t].toLowerCase()}`}
-                active={draftType === t}
-                onClick={() => (draftType === t ? cancelDraft() : startDraft(t))}
-              >
-                <Icon className="size-5" />
-              </DockItem>
-            )
-          })}
-          <DockSeparator />
-          <DockItem
-            aria-label={arrange ? "Done arranging" : "Arrange cards"}
-            active={arrange}
-            onClick={toggleArrange}
-          >
-            {arrange ? <Check className="size-5 text-cobalt" /> : <Pencil className="size-5" />}
-          </DockItem>
-        </Dock>
+      <div className="pointer-events-auto">
+        <ExpandableTabs
+          items={items}
+          value={draftType ?? (arrange ? "arrange" : null)}
+          onValueChange={handleChange}
+        />
       </div>
     </div>
   )

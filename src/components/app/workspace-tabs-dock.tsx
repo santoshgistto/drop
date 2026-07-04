@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import {
   BookOpen,
   Camera,
+  Check,
   ChevronRight,
   Coffee,
   Dumbbell,
@@ -26,6 +27,8 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react"
+import type { CardType } from "@/lib/board/types"
+import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -96,6 +99,8 @@ function PanelRow({
   )
 }
 
+const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "file", "media", "folder"]
+
 export function WorkspaceTabsDock() {
   const spaces = useBoard((s) => s.spaces)
   const cards = useBoard((s) => s.cards)
@@ -107,7 +112,11 @@ export function WorkspaceTabsDock() {
   const vaultPath = useBoard((s) => s.vaultPath)
   const vaultName = useBoard((s) => s.vaultName)
   const renameVault = useBoard((s) => s.renameVault)
-  const switchVault = useBoard((s) => s.switchVault)
+  const draftType = useBoard((s) => s.draftType)
+  const startDraft = useBoard((s) => s.startDraft)
+  const cancelDraft = useBoard((s) => s.cancelDraft)
+  const arrange = useBoard((s) => s.arrange)
+  const toggleArrange = useBoard((s) => s.toggleArrange)
 
   const [activeTab, setActiveTab] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
@@ -144,6 +153,40 @@ export function WorkspaceTabsDock() {
   const ActiveIcon = activeSpace?.icon ?? Folder
 
   const items: ExpandableTabsItem[] = [
+    {
+      id: "capture",
+      label: draftType ? `New ${TYPE_LABEL[draftType].toLowerCase()}` : "Add",
+      icon: <Plus className="size-4" />,
+      content: (
+        <div className="grid w-[18rem] grid-cols-3 gap-2 p-1">
+          {CAPTURE_TYPES.map((t) => {
+            const Icon = TYPE_ICON[t]
+            const active = draftType === t
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  if (draftType === t) {
+                    cancelDraft()
+                  } else {
+                    startDraft(t)
+                  }
+                  setActiveTab(null)
+                }}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-4 text-center transition-colors",
+                  active ? "border-primary/20 bg-primary/10 text-foreground" : "hover:bg-muted text-muted-foreground",
+                )}
+              >
+                <Icon className="size-6" />
+                <span className="text-xs font-medium">{TYPE_LABEL[t]}</span>
+              </button>
+            )
+          })}
+        </div>
+      ),
+    },
     {
       id: "spaces",
       label: activeSpace?.label ?? "Spaces",
@@ -222,15 +265,6 @@ export function WorkspaceTabsDock() {
               detail="Update the vault name on disk"
               onClick={openRenameVault}
             />
-            <PanelRow
-              icon={HardDrive}
-              label="Switch vault"
-              detail="Open another vault folder"
-              onClick={() => {
-                setActiveTab(null)
-                void switchVault()
-              }}
-            />
           </div>
         </div>
       ),
@@ -239,14 +273,27 @@ export function WorkspaceTabsDock() {
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-5 left-4 z-30 md:left-5">
+      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex items-end justify-center gap-2 px-4">
         <div className="pointer-events-auto">
           <ExpandableTabs
             items={items}
             value={activeTab}
-            onValueChange={setActiveTab}
+            onValueChange={(id) => {
+              setActiveTab(id)
+            }}
           />
         </div>
+        <button
+          type="button"
+          onClick={toggleArrange}
+          style={{ width: 54, height: 54 }}
+          className={cn(
+            "pointer-events-auto flex shrink-0 items-center justify-center rounded-2xl border border-border bg-card/80 shadow-2xl backdrop-blur-xl transition-colors",
+            arrange ? "text-primary" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {arrange ? <Check className="size-4" /> : <Pencil className="size-4" />}
+        </button>
       </div>
 
       <Dialog open={manageOpen} onOpenChange={setManageOpen}>
