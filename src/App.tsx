@@ -1,7 +1,6 @@
 import { Search } from "lucide-react"
 import { useEffect } from "react"
 import { Spinner } from "@/components/ui/spinner"
-import { AppSidebar } from "@/components/app-sidebar"
 import { CaptureDock } from "@/components/app/capture-dock"
 import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
 import { BentoBoard } from "@/components/board/bento-board"
@@ -10,7 +9,6 @@ import { VaultSetup } from "@/components/app/vault-setup"
 import { Toaster } from "@/components/ui/sonner"
 import { useBoard } from "@/store/board"
 import { Input } from "@/components/ui/input"
-import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 
 function Header() {
   const spaces = useBoard((s) => s.spaces)
@@ -24,7 +22,6 @@ function Header() {
 
   return (
     <header className="flex items-center gap-3 px-5 pt-4 pb-3">
-      <SidebarTrigger />
       <h1 className="font-display text-[22px] font-bold text-foreground">{label}</h1>
       <span className="text-xs text-muted-foreground">
         {count} {count === 1 ? "card" : "cards"}
@@ -88,19 +85,27 @@ export function App() {
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <Header />
-        <div className="flex-1 overflow-y-auto pt-2 pb-32">
-          <BentoBoard />
-        </div>
-      </SidebarInset>
+    <div className="flex h-svh flex-col bg-background">
+      <Header />
+      <div className="flex-1 overflow-y-auto pt-2 pb-32">
+        <BentoBoard />
+      </div>
       <WorkspaceTabsDock />
       <CaptureDock />
+      <div className="pointer-events-none fixed bottom-5 right-5 z-30">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-border bg-card/80 px-3 py-2 shadow-2xl backdrop-blur-xl">
+          <svg width="18" height="18" viewBox="0 0 22 22" aria-hidden="true">
+            <rect x="1" y="1" width="12" height="8" rx="2.5" className="fill-foreground" />
+            <rect x="15" y="1" width="6" height="12" rx="2.5" className="fill-primary" />
+            <rect x="1" y="11" width="8" height="10" rx="2.5" className="fill-primary opacity-35" />
+            <rect x="11" y="15" width="10" height="6" rx="2.5" className="fill-foreground" />
+          </svg>
+          <span className="font-display text-sm font-bold text-foreground">duju</span>
+        </div>
+      </div>
       <FocusedCard />
       <Toaster position="bottom-center" offset={{ bottom: 96 }} mobileOffset={{ bottom: 96 }} />
-    </SidebarProvider>
+    </div>
   )
 }
 
