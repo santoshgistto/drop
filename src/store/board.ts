@@ -230,12 +230,13 @@ export const useBoard = create<BoardState>((set, get) => ({
     await get().chooseVault("open")
   },
 
-  setSpace: (id) => set({ spaceId: id, draftType: null, focusedId: null }),
+  setSpace: (id) => set({ spaceId: id, query: "", draftType: null, focusedId: null }),
   addSpace: (label, icon) => {
     const id = `space_${Date.now().toString(36)}`
     set((s) => ({
       spaces: [...s.spaces, { id, label, icon: icon ?? Folder }],
       spaceId: id,
+      query: "",
       draftType: null,
       focusedId: null,
     }))
@@ -250,7 +251,7 @@ export const useBoard = create<BoardState>((set, get) => ({
       const spaces = s.spaces.filter((sp) => sp.id !== id)
       const cards = s.cards.filter((c) => c.spaceId !== id)
       const spaceId = s.spaceId === id ? spaces[0].id : s.spaceId
-      return { spaces, cards, spaceId, draftType: null, focusedId: null }
+      return { spaces, cards, spaceId, query: "", draftType: null, focusedId: null }
     }),
   setQuery: (query) => set({ query }),
   toggleArrange: () => set((s) => ({ arrange: !s.arrange, draftType: null })),

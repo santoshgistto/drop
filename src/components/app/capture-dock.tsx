@@ -1,5 +1,6 @@
 import { Check, Pencil } from "lucide-react"
 import { Dock, DockItem, DockSeparator } from "@/components/motion/dock"
+import { SpaceDock } from "@/components/app/space-dock"
 import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
@@ -14,8 +15,8 @@ export function CaptureDock() {
   const toggleArrange = useBoard((s) => s.toggleArrange)
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center">
-      <div className="pointer-events-auto flex items-center gap-2">
+    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
+      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
         <Dock>
           {CAPTURE_TYPES.map((t) => {
             const Icon = TYPE_ICON[t]
@@ -39,6 +40,7 @@ export function CaptureDock() {
             {arrange ? <Check className="size-5 text-cobalt" /> : <Pencil className="size-5" />}
           </DockItem>
         </Dock>
+        <SpaceDock />
       </div>
     </div>
   )
