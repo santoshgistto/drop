@@ -107,6 +107,8 @@ interface BoardState {
   fetchUrlMeta: (cardId: string) => Promise<void>
   /** Snapshot the page into vault/clips and attach it to the card. */
   captureClip: (cardId: string) => Promise<void>
+  /** Render an imported html file to a preview image (best-effort). */
+  captureFilePreview: (cardId: string) => Promise<void>
   /** Reveal a card's backing file/folder in Finder. */
   revealCard: (id: string) => void
   /** Open a url card in the default browser. */
@@ -341,6 +343,9 @@ export const useBoard = create<BoardState>()(
                 ? { ...base, type: "note", data: { markdown: content?.[sc.id] ?? "" } }
                 : { ...base, type: "file", data: sc.data as Extract<Card, { type: "file" }>["data"] }
         set((s) => ({ cards: [...s.cards, card] }))
+        if (card.type === "file" && (card.data.ext === "html" || card.data.ext === "htm")) {
+          void get().captureFilePreview(card.id)
+        }
       }
       if (serialized.length > 0) {
         const label = spaces.find((sp) => sp.id === spaceId)?.label
@@ -455,6 +460,28 @@ export const useBoard = create<BoardState>()(
       }))
     } catch {
       /* clips are best-effort; card keeps favicon + description */
+    }
+  },
+
+  captureFilePreview: async (cardId) => {
+    const clips = window.electronAPI?.clips
+    if (!clips?.captureFile) return
+    const card = get().cards.find((c) => c.id === cardId)
+    if (!card || card.type !== "file") return
+    if (card.data.ext !== "html" && card.data.ext !== "htm") return
+    try {
+      const preview = await clips.captureFile(card.data.vaultPath, cardId)
+      if (!preview) return
+      const previewTakenAt = new Date().toISOString()
+      set((s) => ({
+        cards: s.cards.map((c) =>
+          c.id === cardId && c.type === "file"
+            ? { ...c, data: { ...c.data, preview, previewTakenAt } }
+            : c,
+        ),
+      }))
+    } catch {
+      /* previews are best-effort; the card keeps its chip look */
     }
   },
 

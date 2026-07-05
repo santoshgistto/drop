@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   clips: {
     capture: (url: string, cardId: string) =>
       ipcRenderer.invoke("clips:capture", url, cardId) as Promise<string | null>,
+    captureFile: (vaultRelPath: string, cardId: string) =>
+      ipcRenderer.invoke("clips:captureFile", vaultRelPath, cardId) as Promise<string | null>,
   },
   mcpAdmin: {
     getStatus: () =>

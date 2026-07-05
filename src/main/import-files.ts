@@ -163,7 +163,8 @@ const importOne = (
   return {
     id,
     title,
-    grid,
+    // html gets a preview snapshot — arrive 2 rows tall so it's visible
+    grid: ext === ".html" || ext === ".htm" ? { ...grid, h: 2 } : grid,
     type: "file",
     data: {
       vaultPath: path.posix.join("vault", "files", path.basename(dest)),

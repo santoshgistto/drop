@@ -1,6 +1,7 @@
 import { BrowserWindow, ipcMain } from "electron"
 import fs from "node:fs"
 import path from "node:path"
+import { pathToFileURL } from "node:url"
 import { getConfiguredRoot } from "./vault"
 
 /**
@@ -25,6 +26,8 @@ const SETTLE_MS = 1800
 interface Job {
   url: string
   cardId: string
+  /** file:// capture of a vault-local html file (validated at enqueue) */
+  local?: boolean
   resolve: (clip: string | null) => void
 }
 
@@ -80,7 +83,8 @@ const loadWithTimeout = (w: BrowserWindow, url: string) =>
 
 const captureOne = async (job: Job): Promise<string | null> => {
   const root = getConfiguredRoot()
-  if (!root || !/^https?:\/\//i.test(job.url)) return null
+  if (!root) return null
+  if (!job.local && !/^https?:\/\//i.test(job.url)) return null
 
   const w = getWindow()
   await loadWithTimeout(w, job.url)
@@ -145,6 +149,27 @@ export const registerClipsIpc = () => {
     if (!/^[\w-]+$/.test(cardId)) return null
     return new Promise<string | null>((resolve) => {
       queue.push({ url, cardId, resolve })
+      void drain()
+    })
+  })
+
+  // Preview snapshot for an imported local HTML file — same pipeline, same
+  // output location (vault/clips/<cardId>.png), loaded via file://.
+  // NOTE: unlike the FileViewer (which sandboxes local html with scripts
+  // OFF), the capture runs scripts for fidelity — contained by the capture
+  // window's hardening (sandbox, downloads cancelled, popups denied).
+  ipcMain.handle("clips:captureFile", (_e, vaultRelPath: string, cardId: string) => {
+    if (!/^[\w-]+$/.test(cardId)) return null
+    const root = getConfiguredRoot()
+    if (!root || typeof vaultRelPath !== "string") return null
+    const ext = path.extname(vaultRelPath).toLowerCase()
+    if (ext !== ".html" && ext !== ".htm") return null
+    // containment: the path must resolve inside the vault
+    const abs = path.resolve(root, vaultRelPath)
+    if (!abs.startsWith(path.resolve(root) + path.sep)) return null
+    if (!fs.existsSync(abs)) return null
+    return new Promise<string | null>((resolve) => {
+      queue.push({ url: pathToFileURL(abs).href, cardId, local: true, resolve })
       void drain()
     })
   })

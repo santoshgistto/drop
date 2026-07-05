@@ -25,6 +25,7 @@ export interface ElectronAPI {
   }
   clips: {
     capture: (url: string, cardId: string) => Promise<string | null>
+    captureFile: (vaultRelPath: string, cardId: string) => Promise<string | null>
   }
   mcpAdmin: {
     getStatus: () => Promise<McpStatus>

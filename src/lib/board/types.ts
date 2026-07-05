@@ -36,6 +36,10 @@ export interface FileData {
   vaultPath: string
   ext: string
   sizeLabel: string
+  /** Vault-relative rendered snapshot (html files), served via duju://. */
+  preview?: string
+  /** ISO timestamp of the preview — doubles as a cache-buster. */
+  previewTakenAt?: string
 }
 export interface MediaData {
   meta: string

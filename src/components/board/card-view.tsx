@@ -505,6 +505,51 @@ export function CardView({ card }: { card: Card }) {
     )
   }
 
+  /* ─── File card: html gets a snapshot face (url-card parity); rest stay chips ─── */
+  if (card.data.preview && card.grid.h > 1) {
+    return (
+      <div
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onClick={() => !arrange && setFocused(card.id)}
+        title={arrange ? undefined : "Click to preview"}
+        className={cn(
+          "relative flex h-full w-full flex-col border px-4 py-3.5",
+          "rounded-[var(--card-radius,0.75rem)]",
+          hover ? "border-border" : "border-border/50",
+          "bg-card",
+          arrange ? "cursor-grab" : "cursor-pointer",
+        )}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted">
+            <FileText className="size-3.5 text-muted-foreground" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <EditableTitle
+              value={card.title}
+              onCommit={(v) => renameCard(card.id, v)}
+              className="text-[13px] font-medium text-foreground"
+              clamp={1}
+            />
+          </div>
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
+            {card.data.ext}
+          </span>
+        </div>
+        <div className="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 bg-white">
+          <img
+            src={`duju://${card.data.preview}?t=${card.data.previewTakenAt ?? ""}`}
+            alt=""
+            draggable={false}
+            className="h-full w-full object-cover object-top"
+          />
+        </div>
+        {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+      </div>
+    )
+  }
+
   /* ─── File card: minimal icon + info ─── */
   return (
     <div
