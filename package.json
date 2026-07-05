@@ -73,6 +73,7 @@
     "prettier-plugin-tailwindcss": "^0.8.0",
     "typescript": "~6",
     "typescript-eslint": "^8",
-    "vite": "^8"
+    "vite": "^8",
+    "@electron-forge/publisher-github": "^7.11.2"
   }
 }

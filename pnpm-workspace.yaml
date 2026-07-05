@@ -6,6 +6,11 @@ allowBuilds:
   electron: true
   electron-winstaller: false
   "@electron/rebuild": false
+  # maker-dmg natives: appdmg -> ds-store -> macos-alias (volume.node),
+  # and appdmg -> fs-xattr. Without these approvals the DMG make fails
+  # with "Cannot find module '../build/Release/volume.node'".
+  macos-alias: true
+  fs-xattr: true
 
 minimumReleaseAge: 0
 blockExoticSubdeps: false

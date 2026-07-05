@@ -7,6 +7,7 @@ import { FocusedCard } from "@/components/board/focused-card"
 import { CommandPalette } from "@/components/app/command-palette"
 import { VaultSetup } from "@/components/app/vault-setup"
 import { Toaster } from "@/components/ui/sonner"
+import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { boardRedo, boardUndo, useBoard } from "@/store/board"
 import { Input } from "@/components/ui/input"
@@ -135,7 +136,24 @@ function usePasteCapture() {
   }, [addCaptured, importFiles, importImageBytes])
 }
 
+/** Signed builds only: main pings when an update has downloaded — offer a
+ *  restart via toast instead of Squirrel's native dialog. */
+function useUpdateToast() {
+  useEffect(() => {
+    const updates = window.electronAPI?.updates
+    if (!updates) return
+    return updates.onDownloaded((info) => {
+      toast("Update ready" + (info.version ? ` — ${info.version}` : ""), {
+        description: "Restart duju to finish installing.",
+        duration: Infinity,
+        action: { label: "Restart", onClick: () => void updates.install() },
+      })
+    })
+  }, [])
+}
+
 export function App() {
+  useUpdateToast()
   useSpaceShortcuts()
   usePasteCapture()
   useBoardHistoryShortcuts()

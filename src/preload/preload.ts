@@ -28,6 +28,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
     capture: (url: string, cardId: string) =>
       ipcRenderer.invoke("clips:capture", url, cardId) as Promise<string | null>,
   },
+  updates: {
+    onDownloaded: (cb: (info: { version?: string }) => void) => {
+      const listener = (_e: unknown, info: { version?: string }) => cb(info)
+      ipcRenderer.on("update:downloaded", listener)
+      return () => ipcRenderer.removeListener("update:downloaded", listener)
+    },
+    install: () => ipcRenderer.invoke("update:install") as Promise<void>,
+  },
   meta: {
     fetchUrl: (url: string) =>
       ipcRenderer.invoke("meta:fetchUrl", url) as Promise<{

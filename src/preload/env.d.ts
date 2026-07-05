@@ -20,6 +20,10 @@ export interface ElectronAPI {
   clips: {
     capture: (url: string, cardId: string) => Promise<string | null>
   }
+  updates: {
+    onDownloaded: (cb: (info: { version?: string }) => void) => () => void
+    install: () => Promise<void>
+  }
   meta: {
     fetchUrl: (url: string) => Promise<{ title?: string; description?: string; favicon?: string }>
   }

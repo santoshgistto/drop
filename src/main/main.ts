@@ -6,6 +6,7 @@ import { registerVaultIpc, getConfiguredRoot } from "./vault"
 import { registerImportIpc } from "./import-files"
 import { registerUrlMetaIpc } from "./url-meta"
 import { registerClipsIpc } from "./clips"
+import { initUpdater } from "./updater"
 
 // duju:// serves files from inside the vault (media thumbnails etc.) to the
 // renderer without disabling webSecurity. Must be declared before app.ready.
@@ -13,8 +14,10 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "duju", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 
+let mainWindow: BrowserWindow | null = null
+
 const createWindow = () => {
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     titleBarStyle: "default",
@@ -25,6 +28,10 @@ const createWindow = () => {
       // Chromium's built-in PDF viewer (used by the file preview iframe)
       plugins: true,
     },
+  })
+
+  mainWindow.on("closed", () => {
+    mainWindow = null
   })
 
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
@@ -127,6 +134,7 @@ app.on("ready", () => {
     return new Response(upstream.body, { status: upstream.status, headers })
   })
   createWindow()
+  initUpdater(() => mainWindow)
 })
 
 app.on("window-all-closed", () => {

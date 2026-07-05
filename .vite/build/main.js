@@ -22,6 +22,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 }) : target, mod));
 //#endregion
 let electron = require("electron");
+let node_url = require("node:url");
 let node_path = require("node:path");
 node_path = __toESM(node_path);
 let node_fs = require("node:fs");
@@ -10759,7 +10760,12 @@ var serializedCardSchema = discriminatedUnion("type", [
 		type: literal("url"),
 		data: object({
 			url: string(),
-			note: string().optional()
+			note: string().optional(),
+			description: string().optional(),
+			favicon: string().optional(),
+			clip: string().optional(),
+			clipFocus: number().min(0).max(100).optional(),
+			clipTakenAt: string().optional()
 		})
 	}),
 	object({
@@ -10790,7 +10796,13 @@ var serializedCardSchema = discriminatedUnion("type", [
 		type: literal("media"),
 		data: object({
 			meta: string(),
-			hue: number()
+			hue: number(),
+			vaultPath: string().optional(),
+			thumb: string().optional(),
+			width: number().optional(),
+			height: number().optional(),
+			focusX: number().min(0).max(100).optional(),
+			focusY: number().min(0).max(100).optional()
 		})
 	}),
 	object({
@@ -10810,7 +10822,10 @@ var spaceMetaSchema = object({
 	id: string().min(1),
 	label: string().min(1),
 	/** lucide icon name, mapped to a component in the renderer */
-	icon: string().default("layout-grid")
+	icon: string().default("layout-grid"),
+	bgColor: string().optional(),
+	gap: number().optional(),
+	cardRadius: number().optional()
 });
 var vaultIndexSchema = object({
 	version: number().default(1),
@@ -11066,22 +11081,636 @@ var registerVaultIpc = () => {
 	electron.ipcMain.handle("vault:path", () => getConfiguredRoot());
 };
 //#endregion
+//#region src/main/import-files.ts
+/**
+* Finder drag-in (PLAN.md "Real capture"):
+*   directory  -> folder card (REFERENCE to the path — never copied; protects
+*                 against 40GB drops, per the folder-card decision)
+*   image      -> media card  (copied into vault/media, thumbnail in vault/thumbs)
+*   anything   -> file card   (copied into vault/files)
+*/
+var IMAGE_EXTS = /* @__PURE__ */ new Set([
+	".png",
+	".jpg",
+	".jpeg",
+	".gif",
+	".webp",
+	".avif",
+	".heic",
+	".bmp",
+	".tiff",
+	".svg"
+]);
+var counter = 0;
+var nid = () => `card_${Date.now().toString(36)}_${counter++}`;
+var humanSize = (bytes) => {
+	if (bytes < 1024) return `${bytes} B`;
+	const units = [
+		"KB",
+		"MB",
+		"GB",
+		"TB"
+	];
+	let v = bytes / 1024;
+	let u = 0;
+	while (v >= 1024 && u < units.length - 1) {
+		v /= 1024;
+		u++;
+	}
+	return `${v >= 10 ? Math.round(v) : v.toFixed(1)} ${units[u]}`;
+};
+/** v0 allowlist: media plus these document types. Everything else is skipped
+*  with a toast — no zips, no apps, no surprises in the vault. */
+var ALLOWED_FILE_EXTS = /* @__PURE__ */ new Set([
+	".txt",
+	".md",
+	".pdf",
+	".csv",
+	".html",
+	".htm",
+	".jsx",
+	".tsx",
+	".js",
+	".ts",
+	".css",
+	".json"
+]);
+var KIND_BY_EXT = {
+	".pdf": "Document",
+	".md": "Markdown",
+	".txt": "Text",
+	".csv": "Data",
+	".json": "Data",
+	".html": "Web page",
+	".htm": "Web page",
+	".jsx": "React",
+	".tsx": "React",
+	".js": "Source",
+	".ts": "Source",
+	".css": "Styles"
+};
+var kindFor = (ext) => KIND_BY_EXT[ext] ?? (ext ? `${ext.slice(1).toUpperCase()} file` : "File");
+/** Collision-safe destination inside the vault: name.ext, name-1.ext, … */
+var uniqueDest = (dir, original) => {
+	const ext = node_path.default.extname(original);
+	const base = node_path.default.basename(original, ext);
+	for (let n = 0;; n++) {
+		const candidate = node_path.default.join(dir, `${base}${n > 0 ? `-${n}` : ""}${ext}`);
+		if (!node_fs.default.existsSync(candidate)) return candidate;
+	}
+};
+var countEntries = (dir) => {
+	try {
+		return node_fs.default.readdirSync(dir).filter((name) => !name.startsWith(".")).length;
+	} catch {
+		return 0;
+	}
+};
+var importOne = (root, filePath, contentOut) => {
+	let stat;
+	try {
+		stat = node_fs.default.statSync(filePath);
+	} catch {
+		return null;
+	}
+	const id = nid();
+	const title = node_path.default.basename(filePath);
+	const grid = {
+		x: 0,
+		y: 0,
+		w: 2,
+		h: 1
+	};
+	if (stat.isDirectory()) return {
+		id,
+		title,
+		grid,
+		type: "folder",
+		data: {
+			folderPath: filePath,
+			itemCount: countEntries(filePath)
+		}
+	};
+	const ext = node_path.default.extname(filePath).toLowerCase();
+	if (IMAGE_EXTS.has(ext)) {
+		const dest = uniqueDest(node_path.default.join(root, "vault", "media"), title);
+		node_fs.default.mkdirSync(node_path.default.dirname(dest), { recursive: true });
+		node_fs.default.copyFileSync(filePath, dest);
+		let thumb;
+		let dims = "";
+		let size;
+		try {
+			const img = electron.nativeImage.createFromPath(dest);
+			if (!img.isEmpty()) {
+				const { width, height } = img.getSize();
+				size = {
+					width,
+					height
+				};
+				dims = ` · ${width}×${height}`;
+				const resized = width > 640 ? img.resize({ width: 640 }) : img;
+				const thumbAbs = node_path.default.join(root, "vault", "thumbs", `${id}.png`);
+				node_fs.default.mkdirSync(node_path.default.dirname(thumbAbs), { recursive: true });
+				node_fs.default.writeFileSync(thumbAbs, resized.toPNG());
+				thumb = node_path.default.posix.join("vault", "thumbs", `${id}.png`);
+			}
+		} catch {}
+		return {
+			id,
+			title,
+			grid: {
+				...grid,
+				h: 2
+			},
+			type: "media",
+			data: {
+				meta: `${ext.slice(1).toUpperCase()}${dims} · ${humanSize(stat.size)}`,
+				hue: Math.floor(Math.random() * 360),
+				vaultPath: node_path.default.posix.join("vault", "media", node_path.default.basename(dest)),
+				thumb,
+				...size
+			}
+		};
+	}
+	if (!ALLOWED_FILE_EXTS.has(ext)) return "skipped";
+	if (ext === ".md" && stat.size <= 2 * 1024 * 1024) try {
+		const parsed = parseFrontmatter(node_fs.default.readFileSync(filePath, "utf8"));
+		const fmTitle = typeof parsed.data.title === "string" ? parsed.data.title : "";
+		contentOut[id] = parsed.content.replace(/^\n+/, "").replace(/\n+$/, "");
+		return {
+			id,
+			title: fmTitle || node_path.default.basename(filePath, ext),
+			grid: {
+				...grid,
+				h: 2
+			},
+			type: "note",
+			data: { file: node_path.default.posix.join("notes", `${id}.md`) }
+		};
+	} catch {}
+	const dest = uniqueDest(node_path.default.join(root, "vault", "files"), title);
+	node_fs.default.mkdirSync(node_path.default.dirname(dest), { recursive: true });
+	node_fs.default.copyFileSync(filePath, dest);
+	return {
+		id,
+		title,
+		grid,
+		type: "file",
+		data: {
+			vaultPath: node_path.default.posix.join("vault", "files", node_path.default.basename(dest)),
+			ext: ext.replace(".", ""),
+			sizeLabel: `${humanSize(stat.size)} · ${kindFor(ext)}`
+		}
+	};
+};
+var EXT_BY_MIME = {
+	"image/png": ".png",
+	"image/jpeg": ".jpg",
+	"image/gif": ".gif",
+	"image/webp": ".webp",
+	"image/avif": ".avif",
+	"image/svg+xml": ".svg",
+	"image/bmp": ".bmp"
+};
+/** Download an http(s) image into vault/media and return a media card, or null
+*  if the URL isn't an image (caller falls back to a url card). */
+var importImageUrl = async (root, url) => {
+	const res = await electron.net.fetch(url, { headers: { Accept: "image/*,*/*;q=0.8" } });
+	if (!res.ok) return null;
+	const ext = EXT_BY_MIME[(res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase()];
+	if (!ext) return null;
+	const buf = Buffer.from(await res.arrayBuffer());
+	if (buf.byteLength === 0 || buf.byteLength > 50 * 1024 * 1024) return null;
+	const id = nid();
+	const urlName = (() => {
+		try {
+			const base = node_path.default.basename(new URL(url).pathname);
+			return base && base !== "/" ? base : `image${ext}`;
+		} catch {
+			return `image${ext}`;
+		}
+	})();
+	const named = urlName.toLowerCase().endsWith(ext) ? urlName : `${urlName}${ext}`;
+	const dest = uniqueDest(node_path.default.join(root, "vault", "media"), named);
+	node_fs.default.mkdirSync(node_path.default.dirname(dest), { recursive: true });
+	node_fs.default.writeFileSync(dest, buf);
+	let thumb;
+	let dims = "";
+	let size;
+	try {
+		const img = electron.nativeImage.createFromBuffer(buf);
+		if (!img.isEmpty()) {
+			const { width, height } = img.getSize();
+			size = {
+				width,
+				height
+			};
+			dims = ` · ${width}×${height}`;
+			const resized = width > 640 ? img.resize({ width: 640 }) : img;
+			const thumbAbs = node_path.default.join(root, "vault", "thumbs", `${id}.png`);
+			node_fs.default.mkdirSync(node_path.default.dirname(thumbAbs), { recursive: true });
+			node_fs.default.writeFileSync(thumbAbs, resized.toPNG());
+			thumb = node_path.default.posix.join("vault", "thumbs", `${id}.png`);
+		}
+	} catch {}
+	return {
+		id,
+		title: node_path.default.basename(dest),
+		grid: {
+			x: 0,
+			y: 0,
+			w: 2,
+			h: 2
+		},
+		type: "media",
+		data: {
+			meta: `${ext.slice(1).toUpperCase()}${dims} · ${humanSize(buf.byteLength)}`,
+			hue: Math.floor(Math.random() * 360),
+			vaultPath: node_path.default.posix.join("vault", "media", node_path.default.basename(dest)),
+			thumb,
+			...size
+		}
+	};
+};
+var registerImportIpc = () => {
+	electron.ipcMain.handle("vault:importImageUrl", async (_e, url) => {
+		if (!/^https?:\/\//i.test(url)) return null;
+		const root = getConfiguredRoot();
+		if (!root) throw new Error("No vault configured");
+		try {
+			return await importImageUrl(root, url);
+		} catch {
+			return null;
+		}
+	});
+	electron.ipcMain.handle("vault:importFiles", (_e, paths) => {
+		const root = getConfiguredRoot();
+		if (!root) throw new Error("No vault configured");
+		const cards = [];
+		const skipped = [];
+		const content = {};
+		for (const p of paths) {
+			const result = importOne(root, p, content);
+			if (result === "skipped") skipped.push(node_path.default.basename(p));
+			else if (result) cards.push(result);
+		}
+		return {
+			cards,
+			skipped,
+			content
+		};
+	});
+	/** Pasted image bytes (clipboard) -> media card in the vault. */
+	electron.ipcMain.handle("vault:importImageBytes", (_e, data, mime) => {
+		const root = getConfiguredRoot();
+		if (!root) throw new Error("No vault configured");
+		const ext = EXT_BY_MIME[(mime || "").toLowerCase()] ?? ".png";
+		const buf = Buffer.from(data);
+		if (buf.byteLength === 0 || buf.byteLength > 50 * 1024 * 1024) return null;
+		const id = nid();
+		const dest = uniqueDest(node_path.default.join(root, "vault", "media"), `pasted-image${ext}`);
+		node_fs.default.mkdirSync(node_path.default.dirname(dest), { recursive: true });
+		node_fs.default.writeFileSync(dest, buf);
+		let thumb;
+		let dims = "";
+		let size;
+		try {
+			const img = electron.nativeImage.createFromBuffer(buf);
+			if (!img.isEmpty()) {
+				const { width, height } = img.getSize();
+				size = {
+					width,
+					height
+				};
+				dims = ` · ${width}×${height}`;
+				const resized = width > 640 ? img.resize({ width: 640 }) : img;
+				const thumbAbs = node_path.default.join(root, "vault", "thumbs", `${id}.png`);
+				node_fs.default.mkdirSync(node_path.default.dirname(thumbAbs), { recursive: true });
+				node_fs.default.writeFileSync(thumbAbs, resized.toPNG());
+				thumb = node_path.default.posix.join("vault", "thumbs", `${id}.png`);
+			}
+		} catch {}
+		return {
+			id,
+			title: node_path.default.basename(dest),
+			grid: {
+				x: 0,
+				y: 0,
+				w: 2,
+				h: 2
+			},
+			type: "media",
+			data: {
+				meta: `${ext.slice(1).toUpperCase()}${dims} · ${humanSize(buf.byteLength)}`,
+				hue: Math.floor(Math.random() * 360),
+				vaultPath: node_path.default.posix.join("vault", "media", node_path.default.basename(dest)),
+				thumb,
+				...size
+			}
+		};
+	});
+};
+//#endregion
+//#region src/main/url-meta.ts
+var HTML_BYTE_CAP = 512 * 1024;
+var FETCH_TIMEOUT_MS = 8e3;
+var ENTITIES = {
+	"&amp;": "&",
+	"&lt;": "<",
+	"&gt;": ">",
+	"&quot;": "\"",
+	"&#39;": "'",
+	"&#x27;": "'",
+	"&nbsp;": " "
+};
+var decodeEntities = (s) => s.replace(/&(?:amp|lt|gt|quot|nbsp|#39|#x27);/g, (m) => ENTITIES[m] ?? m).trim();
+var metaContent = (html, patterns) => {
+	for (const re of patterns) {
+		const m = html.match(re);
+		if (m?.[1]) return decodeEntities(m[1]);
+	}
+};
+/** property/name attribute order varies in the wild — match both. */
+var og = (prop) => [new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, "i"), new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${prop}["']`, "i")];
+var fetchWithTimeout = async (url, accept) => {
+	const ctrl = new AbortController();
+	const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+	try {
+		return await electron.net.fetch(url, {
+			signal: ctrl.signal,
+			headers: {
+				Accept: accept,
+				"User-Agent": "duju/0.1 (+https://duju.directory)"
+			}
+		});
+	} finally {
+		clearTimeout(t);
+	}
+};
+var FAVICON_EXT_BY_MIME = {
+	"image/png": ".png",
+	"image/x-icon": ".ico",
+	"image/vnd.microsoft.icon": ".ico",
+	"image/svg+xml": ".svg",
+	"image/jpeg": ".jpg",
+	"image/gif": ".gif",
+	"image/webp": ".webp"
+};
+var downloadFavicon = async (root, pageUrl, html) => {
+	const sanitizedHost = pageUrl.host.replace(/[^a-z0-9.-]/gi, "_");
+	const thumbsDir = node_path.default.join(root, "vault", "thumbs");
+	try {
+		const existing = node_fs.default.readdirSync(thumbsDir).find((f) => f.startsWith(`favicon-${sanitizedHost}.`));
+		if (existing) return node_path.default.posix.join("vault", "thumbs", existing);
+	} catch {}
+	const linkHref = metaContent(html, [/<link[^>]+rel=["'](?:shortcut icon|icon|apple-touch-icon)["'][^>]+href=["']([^"']+)["']/i, /<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:shortcut icon|icon|apple-touch-icon)["']/i]);
+	const candidates = [...linkHref ? [new URL(linkHref, pageUrl).toString()] : [], new URL("/favicon.ico", pageUrl).toString()];
+	for (const candidate of candidates) try {
+		const res = await fetchWithTimeout(candidate, "image/*");
+		if (!res.ok) continue;
+		const ext = FAVICON_EXT_BY_MIME[(res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase()];
+		if (!ext) continue;
+		const buf = Buffer.from(await res.arrayBuffer());
+		if (buf.byteLength === 0 || buf.byteLength > 1024 * 1024) continue;
+		node_fs.default.mkdirSync(thumbsDir, { recursive: true });
+		const rel = node_path.default.posix.join("vault", "thumbs", `favicon-${sanitizedHost}${ext}`);
+		node_fs.default.writeFileSync(node_path.default.join(root, rel), buf);
+		return rel;
+	} catch {}
+};
+var fetchUrlMeta = async (rawUrl) => {
+	if (!/^https?:\/\//i.test(rawUrl)) return {};
+	const root = getConfiguredRoot();
+	const pageUrl = new URL(rawUrl);
+	const res = await fetchWithTimeout(rawUrl, "text/html,application/xhtml+xml");
+	if (!res.ok) return {};
+	const mime = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+	if (mime && !mime.includes("html")) return {};
+	const html = Buffer.from(await res.arrayBuffer()).subarray(0, HTML_BYTE_CAP).toString("utf8");
+	const title = metaContent(html, og("og:title")) ?? metaContent(html, [/<title[^>]*>([^<]+)<\/title>/i]);
+	const description = metaContent(html, og("og:description")) ?? metaContent(html, og("description"));
+	const favicon = root ? await downloadFavicon(root, pageUrl, html) : void 0;
+	return {
+		title: title?.slice(0, 200),
+		description: description?.slice(0, 500),
+		favicon
+	};
+};
+var registerUrlMetaIpc = () => {
+	electron.ipcMain.handle("meta:fetchUrl", async (_e, url) => {
+		try {
+			return await fetchUrlMeta(url);
+		} catch {
+			return {};
+		}
+	});
+};
+//#endregion
+//#region src/main/clips.ts
+/**
+* Web clips (PLAN.md v0.5, pulled forward): a snapshot of the page saved into
+* vault/clips/<cardId>.png. Snapshot-not-live-embed, per the long-standing
+* plan decision — a screenshot is better for a shoebox than an iframe.
+*
+* Captures run through a serial queue in ONE hidden, sandboxed BrowserWindow:
+* ten pasted links must not spawn ten Chromiums. The window is created lazily
+* and destroyed when the queue drains. Every failure resolves to null — the
+* url card simply keeps its favicon + description.
+*/
+var CAPTURE_W = 1280;
+var CAPTURE_H = 800;
+/** Full-page cap: infinite-scroll pages get cut here rather than producing 100k-px PNGs. */
+var MAX_PAGE_H = 6e3;
+var OUTPUT_W = 900;
+var LOAD_TIMEOUT_MS = 15e3;
+var SETTLE_MS = 1800;
+var queue = [];
+var running = false;
+var win = null;
+var getWindow = () => {
+	if (win && !win.isDestroyed()) return win;
+	win = new electron.BrowserWindow({
+		show: false,
+		width: CAPTURE_W,
+		height: CAPTURE_H,
+		webPreferences: {
+			sandbox: true,
+			contextIsolation: true,
+			nodeIntegration: false,
+			autoplayPolicy: "user-gesture-required"
+		}
+	});
+	win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+	win.webContents.setAudioMuted(true);
+	win.webContents.session.on("will-download", (e) => e.preventDefault());
+	return win;
+};
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+var loadWithTimeout = (w, url) => new Promise((resolve, reject) => {
+	const timer = setTimeout(() => reject(/* @__PURE__ */ new Error("load timeout")), LOAD_TIMEOUT_MS);
+	w.webContents.loadURL(url).then(() => {
+		clearTimeout(timer);
+		resolve();
+	}).catch((err) => {
+		clearTimeout(timer);
+		reject(err);
+	});
+});
+var captureOne = async (job) => {
+	const root = getConfiguredRoot();
+	if (!root || !/^https?:\/\//i.test(job.url)) return null;
+	const w = getWindow();
+	await loadWithTimeout(w, job.url);
+	await sleep(SETTLE_MS);
+	let pageH = CAPTURE_H;
+	try {
+		pageH = await w.webContents.executeJavaScript(`(async () => {
+        const d = document.scrollingElement || document.documentElement
+        const cap = ${MAX_PAGE_H}
+        for (let y = 0; y < Math.min(d.scrollHeight, cap); y += 700) {
+          window.scrollTo(0, y)
+          await new Promise((r) => setTimeout(r, 120))
+        }
+        window.scrollTo(0, 0)
+        return Math.min(Math.max(d.scrollHeight, ${CAPTURE_H}), cap)
+      })()`, true);
+	} catch {}
+	w.setContentSize(CAPTURE_W, Math.round(pageH));
+	await sleep(450);
+	const image = await w.webContents.capturePage();
+	w.setContentSize(CAPTURE_W, CAPTURE_H);
+	if (image.isEmpty()) return null;
+	const resized = image.getSize().width > OUTPUT_W ? image.resize({ width: OUTPUT_W }) : image;
+	const rel = node_path.default.posix.join("vault", "clips", `${job.cardId}.png`);
+	const abs = node_path.default.join(root, rel);
+	node_fs.default.mkdirSync(node_path.default.dirname(abs), { recursive: true });
+	node_fs.default.writeFileSync(abs, resized.toPNG());
+	return rel;
+};
+var drain = async () => {
+	if (running) return;
+	running = true;
+	while (queue.length > 0) {
+		const job = queue.shift();
+		try {
+			job.resolve(await captureOne(job));
+		} catch {
+			job.resolve(null);
+		}
+	}
+	running = false;
+	if (win && !win.isDestroyed()) {
+		win.destroy();
+		win = null;
+	}
+};
+var registerClipsIpc = () => {
+	electron.ipcMain.handle("clips:capture", (_e, url, cardId) => {
+		if (!/^[\w-]+$/.test(cardId)) return null;
+		return new Promise((resolve) => {
+			queue.push({
+				url,
+				cardId,
+				resolve
+			});
+			drain();
+		});
+	});
+};
+//#endregion
+//#region src/main/updater.ts
+`${process.platform}${process.arch}${electron.app.getVersion()}`;
+function initUpdater(getWindow) {
+	if (!electron.app.isPackaged) return;
+	if (process.platform !== "darwin") return;
+	console.warn("updater: GITHUB_OWNER not configured — auto-update disabled");
+}
+//#endregion
 //#region src/main/main.ts
+electron.protocol.registerSchemesAsPrivileged([{
+	scheme: "duju",
+	privileges: {
+		standard: true,
+		secure: true,
+		supportFetchAPI: true,
+		stream: true
+	}
+}]);
+var mainWindow = null;
 var createWindow = () => {
-	new electron.BrowserWindow({
+	mainWindow = new electron.BrowserWindow({
 		width: 1200,
 		height: 800,
 		titleBarStyle: "default",
 		webPreferences: {
 			preload: node_path.default.join(__dirname, "preload.js"),
 			contextIsolation: true,
-			nodeIntegration: false
+			nodeIntegration: false,
+			plugins: true
 		}
-	}).loadURL("http://localhost:5173");
+	});
+	mainWindow.on("closed", () => {
+		mainWindow = null;
+	});
+	mainWindow.loadURL("http://localhost:5173");
+	if (!electron.app.isPackaged) mainWindow.webContents.openDevTools();
 };
 registerVaultIpc();
+registerImportIpc();
+registerUrlMetaIpc();
+registerClipsIpc();
+/** Reveal a vault-relative or absolute path in Finder. */
+electron.ipcMain.handle("shell:reveal", (_e, target) => {
+	const abs = node_path.default.isAbsolute(target) ? target : node_path.default.join(getConfiguredRoot() ?? "", target);
+	if (!abs || !node_fs.default.existsSync(abs)) throw new Error("That item no longer exists on disk");
+	electron.shell.showItemInFolder(abs);
+});
+/** Open http(s) links in the default browser — nothing else. */
+electron.ipcMain.handle("shell:openExternal", (_e, url) => {
+	if (!/^https?:\/\//i.test(url)) throw new Error("Only http(s) links can be opened");
+	return electron.shell.openExternal(url);
+});
 electron.ipcMain.handle("clipboard:read", () => electron.clipboard.readText());
 electron.ipcMain.handle("clipboard:write", (_e, text) => electron.clipboard.writeText(text));
+electron.ipcMain.handle("dialog:selectImportPaths", async (_e, kind) => {
+	const result = await electron.dialog.showOpenDialog({
+		title: kind === "folder" ? "Link folders" : kind === "media" ? "Import images" : "Import files",
+		buttonLabel: "Add to board",
+		properties: kind === "folder" ? ["openDirectory", "multiSelections"] : ["openFile", "multiSelections"],
+		filters: kind === "media" ? [{
+			name: "Images",
+			extensions: [
+				"png",
+				"jpg",
+				"jpeg",
+				"gif",
+				"webp",
+				"avif",
+				"heic",
+				"bmp",
+				"tiff",
+				"svg"
+			]
+		}] : kind === "file" ? [{
+			name: "Documents & code",
+			extensions: [
+				"txt",
+				"md",
+				"pdf",
+				"csv",
+				"html",
+				"htm",
+				"jsx",
+				"tsx",
+				"js",
+				"ts",
+				"css",
+				"json"
+			]
+		}] : void 0
+	});
+	return result.canceled ? [] : result.filePaths;
+});
 electron.ipcMain.handle("dialog:selectFolder", async () => {
 	const result = await electron.dialog.showOpenDialog({ properties: ["openDirectory"] });
 	return result.canceled ? null : result.filePaths[0];
@@ -11092,7 +11721,50 @@ electron.ipcMain.handle("fs:readDirectory", async (_e, dirPath) => {
 		isDirectory: e.isDirectory()
 	}));
 });
-electron.app.on("ready", createWindow);
+electron.app.on("ready", () => {
+	electron.protocol.handle("duju", async (request) => {
+		const root = getConfiguredRoot();
+		if (!root) return new Response("no vault", { status: 404 });
+		const url = new URL(request.url);
+		const rel = decodeURIComponent(`${url.host}${url.pathname}`);
+		const abs = node_path.default.normalize(node_path.default.join(root, rel));
+		if (!abs.startsWith(node_path.default.normalize(root + node_path.default.sep))) return new Response("forbidden", { status: 403 });
+		if (!node_fs.default.existsSync(abs)) return new Response("not found", { status: 404 });
+		const mime = {
+			".pdf": "application/pdf",
+			".png": "image/png",
+			".jpg": "image/jpeg",
+			".jpeg": "image/jpeg",
+			".gif": "image/gif",
+			".webp": "image/webp",
+			".avif": "image/avif",
+			".svg": "image/svg+xml",
+			".bmp": "image/bmp",
+			".ico": "image/x-icon",
+			".txt": "text/plain; charset=utf-8",
+			".md": "text/plain; charset=utf-8",
+			".csv": "text/plain; charset=utf-8",
+			".html": "text/html; charset=utf-8",
+			".htm": "text/html; charset=utf-8",
+			".js": "text/plain; charset=utf-8",
+			".jsx": "text/plain; charset=utf-8",
+			".ts": "text/plain; charset=utf-8",
+			".tsx": "text/plain; charset=utf-8",
+			".css": "text/plain; charset=utf-8",
+			".json": "text/plain; charset=utf-8"
+		}[node_path.default.extname(abs).toLowerCase()];
+		const upstream = await electron.net.fetch((0, node_url.pathToFileURL)(abs).toString());
+		if (!mime) return upstream;
+		const headers = new Headers(upstream.headers);
+		headers.set("content-type", mime);
+		return new Response(upstream.body, {
+			status: upstream.status,
+			headers
+		});
+	});
+	createWindow();
+	initUpdater(() => mainWindow);
+});
 electron.app.on("window-all-closed", () => {
 	if (process.platform !== "darwin") electron.app.quit();
 });
