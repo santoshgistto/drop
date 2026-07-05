@@ -1,4 +1,4 @@
-import { ArrowRight, Pencil, Settings } from "lucide-react"
+import { ArrowRight, Pencil, Settings, Zap } from "lucide-react"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { domainOf, type Card, type CardType } from "@/lib/board/types"
@@ -40,6 +40,7 @@ export function CommandPalette() {
   const startDraft = useBoard((s) => s.startDraft)
   const toggleArrange = useBoard((s) => s.toggleArrange)
   const setSettingsOpen = useBoard((s) => s.setSettingsOpen)
+  const setCaptureOpen = useBoard((s) => s.setCaptureOpen)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -131,6 +132,18 @@ export function CommandPalette() {
         </CommandGroup>
 
         <CommandGroup heading="Actions">
+          <CommandItem
+            value="quick-capture"
+            keywords={["capture", "quick", "new", "add", "paste"]}
+            onSelect={() => {
+              setOpen(false)
+              setCaptureOpen(true)
+            }}
+          >
+            <Zap className="size-3.5 text-muted-foreground" />
+            <span>Quick capture</span>
+            <span className="ml-auto text-[10px] text-muted-foreground">⌘N</span>
+          </CommandItem>
           {NEW_CARD_TYPES.map((type) => {
             const Icon = TYPE_ICON[type]
             return (

@@ -5,6 +5,7 @@ import { GridStack, type GridStackNode } from "gridstack"
 import "gridstack/dist/gridstack.min.css"
 import { GRID_COLS, GRID_MARGIN, GRID_ROW_HEIGHT } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
+import { cn } from "@/lib/utils"
 import { CardView } from "./card-view"
 import { DraftCard } from "./draft-card"
 
@@ -16,6 +17,7 @@ export function BentoBoard() {
   const query = useBoard((s) => s.query)
   const arrange = useBoard((s) => s.arrange)
   const draftType = useBoard((s) => s.draftType)
+  const pulseId = useBoard((s) => s.pulseId)
   const applyLayout = useBoard((s) => s.applyLayout)
   const importFiles = useBoard((s) => s.importFiles)
   const importDraggedContent = useBoard((s) => s.importDraggedContent)
@@ -163,7 +165,16 @@ export function BentoBoard() {
   }
   for (const card of visible) {
     const root = portalMap.get(card.id)
-    if (root) portals.push(createPortal(<CardView card={card} />, root, card.id))
+    if (root)
+      portals.push(
+        createPortal(
+          <div className={cn("h-full w-full", pulseId === card.id && "duju-pulse rounded-[var(--card-radius,0.75rem)]")}>
+            <CardView card={card} />
+          </div>,
+          root,
+          card.id,
+        ),
+      )
   }
 
   const hasContent = visible.length > 0 || !!draftType

@@ -223,3 +223,15 @@
     @apply font-sans;
     }
 }
+/* Capture landing marker: two soft rings so the eye finds the new card. */
+.duju-pulse {
+  animation: duju-pulse 0.8s ease-out 2;
+}
+@keyframes duju-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}

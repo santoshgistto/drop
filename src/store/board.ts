@@ -114,6 +114,11 @@ interface BoardState {
   setFocused: (id: string | null) => void
   settingsOpen: boolean
   setSettingsOpen: (open: boolean) => void
+  captureOpen: boolean
+  setCaptureOpen: (open: boolean) => void
+  /** Card to briefly highlight so the eye can find where a capture landed. */
+  pulseId: string | null
+  setPulseId: (id: string | null) => void
   showToast: (msg: string) => void
 
   startDraft: (type: CardType) => void
@@ -522,6 +527,10 @@ export const useBoard = create<BoardState>()(
   setFocused: (focusedId) => set({ focusedId }),
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  captureOpen: false,
+  setCaptureOpen: (captureOpen) => set({ captureOpen, draftType: null }),
+  pulseId: null,
+  setPulseId: (pulseId) => set({ pulseId }),
 
   showToast: (msg) => {
     toast.success(msg, { duration: 1600 })

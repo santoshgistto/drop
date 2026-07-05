@@ -6,6 +6,7 @@ import { BentoBoard } from "@/components/board/bento-board"
 import { FocusedCard } from "@/components/board/focused-card"
 import { CommandPalette } from "@/components/app/command-palette"
 import { SettingsDialog } from "@/components/app/settings-dialog"
+import { CaptureBar } from "@/components/app/capture-bar"
 import { VaultSetup } from "@/components/app/vault-setup"
 import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner"
@@ -163,6 +164,10 @@ export function App() {
         e.preventDefault()
         useBoard.getState().setSettingsOpen(true)
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "n") {
+        e.preventDefault()
+        useBoard.getState().setCaptureOpen(true)
+      }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -225,6 +230,7 @@ export function App() {
       <FocusedCard />
       <CommandPalette />
       <SettingsDialog />
+      <CaptureBar />
       <Toaster position="bottom-center" offset={{ bottom: 96 }} mobileOffset={{ bottom: 96 }} />
     </div>
   )
