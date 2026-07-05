@@ -14,6 +14,8 @@ import {
   Pencil,
   RefreshCw,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
@@ -153,6 +155,9 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight" && index < siblings.length - 1) setFocused(siblings[index + 1].id)
       if (e.key === "ArrowLeft" && index > 0) setFocused(siblings[index - 1].id)
+      if (e.key === "+" || e.key === "=") zoomBy(1.25)
+      if (e.key === "-") zoomBy(0.8)
+      if (e.key === "0") resetView()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -173,9 +178,27 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
   const dragRef = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null)
   const imgBoxRef = useRef<HTMLDivElement>(null)
 
+  /* ---- zoom & pan */
+  const [zoom, setZoom] = useState(1)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [panningImg, setPanningImg] = useState(false)
+  const panRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
+  const resetView = () => {
+    setZoom(1)
+    setPan({ x: 0, y: 0 })
+  }
+  const zoomBy = (factor: number) =>
+    setZoom((z) => {
+      const next = Math.min(5, Math.max(1, z * factor))
+      if (next === 1) setPan({ x: 0, y: 0 })
+      return next
+    })
+
   useEffect(() => {
     setAdjust(false)
     setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+    setZoom(1)
+    setPan({ x: 0, y: 0 })
   }, [card.id, card.data.focusX, card.data.focusY])
 
   const canAdjust = !!card.data.width && !!card.data.height && !!card.data.thumb
@@ -247,13 +270,53 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
       </div>
 
       <div
-        className="relative flex min-h-0 flex-1 items-center justify-center px-14 pb-8"
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-14 pb-8"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) setFocused(null)
         }}
+        onWheel={(e) => {
+          if (adjust) return
+          if (e.ctrlKey || e.metaKey) {
+            zoomBy(e.deltaY < 0 ? 1.12 : 0.9) // trackpad pinch / ctrl+scroll
+          } else if (zoom > 1) {
+            setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }))
+          }
+        }}
+        onDoubleClick={() => {
+          if (!adjust) (zoom > 1 ? resetView() : setZoom(2))
+        }}
       >
         {src ? (
-          <div ref={imgBoxRef} className="relative inline-block max-h-full max-w-full">
+          <div
+            ref={imgBoxRef}
+            className={cn(
+              "relative inline-block max-h-full max-w-full",
+              !panningImg && "transition-transform duration-150",
+              !adjust && zoom > 1 && (panningImg ? "cursor-grabbing" : "cursor-grab"),
+            )}
+            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+            onPointerDown={(e) => {
+              if (adjust || zoom <= 1) return
+              panRef.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }
+              setPanningImg(true)
+              ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              if (!panRef.current) return
+              setPan({
+                x: panRef.current.px + (e.clientX - panRef.current.x),
+                y: panRef.current.py + (e.clientY - panRef.current.y),
+              })
+            }}
+            onPointerUp={() => {
+              panRef.current = null
+              setPanningImg(false)
+            }}
+            onPointerCancel={() => {
+              panRef.current = null
+              setPanningImg(false)
+            }}
+          >
             <img
               src={src}
               alt={card.title}
@@ -334,10 +397,40 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
             </>
           ) : (
             <>
+              <button
+                type="button"
+                onClick={() => zoomBy(0.8)}
+                title="Zoom out (-)"
+                className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15 disabled:opacity-40"
+                disabled={zoom <= 1}
+              >
+                <ZoomOut className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={resetView}
+                title="Reset zoom (0)"
+                className="h-9 min-w-12 cursor-pointer rounded-xl px-1 text-center font-mono text-[11px] tabular-nums text-white/80 hover:bg-white/15"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => zoomBy(1.25)}
+                title="Zoom in (+)"
+                className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15 disabled:opacity-40"
+                disabled={zoom >= 5}
+              >
+                <ZoomIn className="size-4" />
+              </button>
+              <div className="mx-0.5 h-5 w-px bg-white/20" />
               {canAdjust && (
                 <button
                   type="button"
-                  onClick={() => setAdjust(true)}
+                  onClick={() => {
+                    resetView()
+                    setAdjust(true)
+                  }}
                   title="Adjust card framing"
                   className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
                 >
