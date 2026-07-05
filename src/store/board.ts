@@ -9,6 +9,7 @@ import { fromVaultSnapshot, toVaultSnapshot } from "@/lib/board/serialize"
 import {
   domainOf,
   GRID_COLS,
+  GRID_ROW_HEIGHT,
   isUrlText,
   SIZE_PRESETS,
   type Card,
@@ -39,14 +40,18 @@ function findNextPosition(cards: Card[], spaceId: string, w: number, h: number):
 let counter = 0
 const nid = () => `card_${Date.now().toString(36)}_${counter++}`
 
-/** Unsplash-style tile sizing: the bento cell follows the image's orientation,
- *  so object-cover barely crops. Landscape 3x2, portrait 2x3, square 2x2. */
-const mediaGridFor = (data: { width?: number; height?: number }): { w: number; h: number } => {
+/** Masonry-true tile sizing: pick a width, then derive the row count from the
+ *  MEASURED column width so the cell's pixel aspect matches the image's.
+ *  The card shell is shaped by the image — no crop, no cover-up backdrop. */
+const mediaGridFor = (
+  data: { width?: number; height?: number },
+  cellWidth: number,
+): { w: number; h: number } => {
   if (!data.width || !data.height) return { w: 2, h: 2 }
   const ar = data.width / data.height
-  if (ar >= 1.25) return { w: 3, h: 2 }
-  if (ar <= 0.8) return { w: 2, h: 3 }
-  return { w: 2, h: 2 }
+  const w = ar >= 1.6 ? 3 : 2
+  const h = Math.round((w * cellWidth * (data.height / data.width)) / GRID_ROW_HEIGHT)
+  return { w, h: Math.min(5, Math.max(1, h)) }
 }
 
 export interface DraftPayload {
@@ -88,6 +93,9 @@ interface BoardState {
   setQuery: (q: string) => void
   toggleArrange: () => void
   toggleGrid: () => void
+  /** Measured gridstack column width (px), used for aspect-true media sizing. */
+  cellWidth: number
+  setCellWidth: (px: number) => void
   /** Finder drop / browse: import absolute paths into the vault as cards. */
   importFiles: (paths: string[]) => Promise<void>
   /** Browser drops: dragged images/links become media/url cards, text becomes a note. */
@@ -182,6 +190,10 @@ export const useBoard = create<BoardState>((set, get) => ({
   query: "",
   arrange: false,
   showGrid: false,
+  cellWidth: 200,
+  setCellWidth: (px) => {
+    if (px > 40 && Math.abs(px - get().cellWidth) > 2) set({ cellWidth: px })
+  },
   draftType: null,
   focusedId: null,
   hydrated: false,
@@ -300,7 +312,7 @@ export const useBoard = create<BoardState>((set, get) => ({
         )
       }
       for (const sc of serialized) {
-        const dims = sc.type === "media" ? mediaGridFor(sc.data) : { w: sc.grid.w, h: sc.grid.h }
+        const dims = sc.type === "media" ? mediaGridFor(sc.data, get().cellWidth) : { w: sc.grid.w, h: sc.grid.h }
         const pos = findNextPosition(get().cards, spaceId, dims.w, dims.h)
         const base = { id: sc.id, spaceId, title: sc.title, grid: { ...dims, ...pos } }
         const card: Card =
@@ -333,7 +345,7 @@ export const useBoard = create<BoardState>((set, get) => ({
         const media = vault ? await vault.importImageUrl(url).catch(() => null) : null
         if (media && media.type === "media") {
           const { spaceId } = get()
-          const dims = mediaGridFor(media.data)
+          const dims = mediaGridFor(media.data, get().cellWidth)
           const pos = findNextPosition(get().cards, spaceId, dims.w, dims.h)
           set((s) => ({
             cards: [
@@ -361,7 +373,7 @@ export const useBoard = create<BoardState>((set, get) => ({
       const media = await vault.importImageBytes(data, mime)
       if (!media || media.type !== "media") return
       const { spaceId, spaces } = get()
-      const dims = mediaGridFor(media.data)
+      const dims = mediaGridFor(media.data, get().cellWidth)
       const pos = findNextPosition(get().cards, spaceId, dims.w, dims.h)
       set((s) => ({
         cards: [

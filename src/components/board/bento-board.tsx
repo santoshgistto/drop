@@ -19,6 +19,7 @@ export function BentoBoard() {
   const applyLayout = useBoard((s) => s.applyLayout)
   const importFiles = useBoard((s) => s.importFiles)
   const importDraggedContent = useBoard((s) => s.importDraggedContent)
+  const setCellWidth = useBoard((s) => s.setCellWidth)
   const spaceLabel = useBoard((s) => s.spaces.find((sp) => sp.id === s.spaceId)?.label)
   const [dropping, setDropping] = useState(false)
   const dragDepth = useRef(0)
@@ -30,6 +31,16 @@ export function BentoBoard() {
   const gridRef = useRef<GridStack | null>(null)
   const lockRef = useRef(false)
   const [portalMap, setPortalMap] = useState(new Map<string, HTMLDivElement>())
+
+  useEffect(() => {
+    const el = elRef.current?.parentElement
+    if (!el) return
+    const measure = () => setCellWidth(el.clientWidth / GRID_COLS)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [setCellWidth])
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()

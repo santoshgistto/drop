@@ -63,25 +63,13 @@ export const EDGE: Record<CardType, string> = {
 /** Placeholder media thumbnail — abstract shapes. */
 function MediaThumb({ hue, thumb }: { hue: number; thumb?: string }) {
   if (thumb) {
-    const src = `duju://${thumb}`
     return (
-      <div className="relative h-full w-full overflow-hidden">
-        {/* ambient fill: the image itself, blurred, covers the cell */}
-        <img
-          src={src}
-          alt=""
-          aria-hidden
-          draggable={false}
-          className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
-        />
-        {/* the actual image, complete, never cropped */}
-        <img
-          src={src}
-          alt=""
-          draggable={false}
-          className="relative z-10 h-full w-full object-contain"
-        />
-      </div>
+      <img
+        src={`duju://${thumb}`}
+        alt=""
+        draggable={false}
+        className="block h-full w-full object-cover"
+      />
     )
   }
   return (
@@ -113,22 +101,30 @@ function ClipPane({
   suppressClickRef: React.MutableRefObject<boolean>
 }) {
   const [focus, setFocusPos] = useState(card.data.clipFocus ?? 0)
+  const [panning, setPanning] = useState(false)
   const drag = useRef<{ startY: number; startFocus: number; moved: boolean } | null>(null)
 
   useEffect(() => setFocusPos(card.data.clipFocus ?? 0), [card.data.clipFocus])
 
   return (
     <div
-      className="no-drag min-h-0 flex-1 cursor-ns-resize overflow-hidden rounded-lg border border-border/50"
+      className={cn("no-drag min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50", panning ? "cursor-grabbing" : "cursor-pointer")}
       title="Drag to choose what this card shows"
       onPointerDown={(e) => {
         drag.current = { startY: e.clientY, startFocus: focus, moved: false }
         ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
       }}
+      onPointerCancel={() => {
+        setPanning(false)
+        drag.current = null
+      }}
       onPointerMove={(e) => {
         if (!drag.current) return
         const dy = e.clientY - drag.current.startY
-        if (Math.abs(dy) > 3) drag.current.moved = true
+        if (Math.abs(dy) > 3) {
+          drag.current.moved = true
+          setPanning(true)
+        }
         // dragging down reveals content above -> decrease focus
         const next = Math.min(100, Math.max(0, drag.current.startFocus - dy * 0.45))
         setFocusPos(next)
@@ -138,6 +134,7 @@ function ClipPane({
           suppressClickRef.current = true
           onPan(Math.round(focus))
         }
+        setPanning(false)
         drag.current = null
       }}
     >
