@@ -246,6 +246,10 @@ export const useBoard = create<BoardState>()(
       console.error("vault hydrate failed; falling back to seed", err)
     } finally {
       set({ hydrated: true })
+      // The seed -> vault transition must never be undoable: Cmd+Z would
+      // revert to SEED_CARDS and the write-behind would persist that seed
+      // snapshot over the real vault. History starts after hydration.
+      useBoard.temporal.getState().clear()
     }
   },
 
@@ -598,6 +602,18 @@ export const useBoard = create<BoardState>()(
       partialize: (s) => ({ cards: s.cards, spaces: s.spaces }),
       limit: 100,
       equality: (a, b) => a.cards === b.cards && a.spaces === b.spaces,
+      // Gridstack emits a set per pointer-move during drags. Leading-edge
+      // throttle keeps the pre-drag state as the undo entry and drops the
+      // intermediate frames, so one drag = one Cmd+Z.
+      handleSet: (handleSet) => {
+        let last = 0
+        return ((...args: Parameters<typeof handleSet>) => {
+          const now = Date.now()
+          if (now - last < 300) return
+          last = now
+          handleSet(...args)
+        }) as typeof handleSet
+      },
     },
   ),
 )

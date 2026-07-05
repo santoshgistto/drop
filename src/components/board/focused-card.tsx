@@ -9,7 +9,6 @@ import {
   FileText,
   FolderSearch,
   Link2,
-  Maximize2,
   RefreshCw,
   X,
   ZoomIn,
@@ -17,40 +16,16 @@ import {
 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { domainOf } from "@/lib/board/types"
+import { domainOf, GRID_ROW_HEIGHT } from "@/lib/board/types"
 import type { Card as CardType_Media } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
-import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "./card-view"
+import { EDGE, TINT, TYPE_ICON } from "./card-view"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { NoteEditor } from "./note-editor"
 import { Separator } from "@/components/ui/separator"
-import {
-  Dialog,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-} from "@/components/ui/dialog"
-
-const BREAKPOINT = 900
-
-function useWindowWidth() {
-  const [w, setW] = useState(() => (typeof window === "undefined" ? 1200 : window.innerWidth))
-  useEffect(() => {
-    const onResize = () => setW(window.innerWidth)
-    window.addEventListener("resize", onResize)
-    return () => window.removeEventListener("resize", onResize)
-  }, [])
-  return w
-}
-
-
-/**
- * Generic card-focus container: notes are the first tenant,
- * prompts reuse it, stacks will too. Modal at >=900px window, full-window below.
- */
 /** Quick-look style media viewer: dark immersive overlay, original image at
  *  full fidelity, arrow-key navigation across the space's media cards. */
 function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }> }) {
@@ -117,7 +92,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
 
   const canAdjust = !!card.data.width && !!card.data.height && !!card.data.thumb
   const imgAR = canAdjust ? card.data.width! / card.data.height! : 1
-  const cellAR = (card.grid.w * cellWidth) / (card.grid.h * 86)
+  const cellAR = (card.grid.w * cellWidth) / (card.grid.h * GRID_ROW_HEIGHT)
   // object-cover visible region, as % of the image box
   const fracW = imgAR > cellAR ? (cellAR / imgAR) * 100 : 100
   const fracH = imgAR > cellAR ? 100 : (imgAR / cellAR) * 100

@@ -40,13 +40,34 @@ const chipDecorations = (doc: import("@milkdown/kit/prose/model").Node): Decorat
   return DecorationSet.create(doc, decorations)
 }
 
+const REFRESH_META = "duju-wikilink-refresh"
+
+/** Cheap identity for "did any card's existence or title change" — chips
+ *  resolve id -> title/aliveness, so grid moves etc. must not cause churn. */
+const cardSignature = (cards: { id: string; title: string }[]) =>
+  cards.map((c) => `${c.id}\u0000${c.title}`).join("\u0001")
+
 const wikilinkChips = $prose(
   () =>
     new Plugin({
       key: new PluginKey("duju-wikilink-chips"),
       state: {
         init: (_, state) => chipDecorations(state.doc),
-        apply: (tr, old) => (tr.docChanged ? chipDecorations(tr.doc) : old),
+        apply: (tr, old) =>
+          tr.docChanged || tr.getMeta(REFRESH_META) ? chipDecorations(tr.doc) : old,
+      },
+      // Decorations read live store state but only recompute on docChanged —
+      // renaming/deleting a referenced card would leave stale chips in open
+      // notes. Subscribe and nudge with a meta-only transaction.
+      view: (view) => {
+        let sig = cardSignature(useBoard.getState().cards)
+        const unsub = useBoard.subscribe((s) => {
+          const next = cardSignature(s.cards)
+          if (next === sig) return
+          sig = next
+          view.dispatch(view.state.tr.setMeta(REFRESH_META, true))
+        })
+        return { destroy: unsub }
       },
       props: {
         decorations(state) {
@@ -143,21 +164,33 @@ class WikiSuggest {
 
   handleKey(event: KeyboardEvent): boolean {
     if (!this.open) return false
+    // Returning true tells ProseMirror the key is handled, but the event
+    // still bubbles to window listeners (FocusedCard's Esc-to-close). Any
+    // key the popup consumes must be fully contained: first Esc closes the
+    // popup, second Esc closes the viewer.
+    const consume = () => {
+      event.preventDefault()
+      event.stopPropagation()
+    }
     if (event.key === "ArrowDown") {
+      consume()
       this.selected = (this.selected + 1) % this.items.length
       this.render()
       return true
     }
     if (event.key === "ArrowUp") {
+      consume()
       this.selected = (this.selected - 1 + this.items.length) % this.items.length
       this.render()
       return true
     }
     if (event.key === "Enter" || event.key === "Tab") {
+      consume()
       this.pick(this.selected)
       return true
     }
     if (event.key === "Escape") {
+      consume()
       this.hide()
       return true
     }
@@ -167,7 +200,10 @@ class WikiSuggest {
   private pick(i: number) {
     const item = this.items[i]
     if (!item || !this.range) return
-    const insert = `[[${item.id}|${item.title}]] `
+    // Brackets/pipes in a title would break WIKI_RE round-tripping — the
+    // label is display-only, so stripping them is lossless for the link.
+    const label = item.title.replace(/[\][|]/g, "").trim() || "Untitled"
+    const insert = `[[${item.id}|${label}]] `
     const tr = this.view.state.tr.insertText(insert, this.range.from, this.range.to)
     this.view.dispatch(tr)
     this.hide()
