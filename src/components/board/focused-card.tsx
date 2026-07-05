@@ -453,11 +453,10 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
               className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
             />
           ) : isHtml ? (
-            // sandbox="" = opaque origin, no scripts, no forms — a static render
             <iframe
               src={`duju://${card.data.vaultPath}`}
               title={card.title}
-              sandbox=""
+              sandbox="allow-scripts"
               className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
             />
           ) : (
