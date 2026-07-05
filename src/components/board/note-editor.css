@@ -1,0 +1,73 @@
+/* Crepe -> duju paper aesthetic. Scoped under .duju-note-editor so the frame
+   theme's chrome (borders, background panels) disappears into the focused view. */
+
+.duju-note-editor .milkdown {
+  --crepe-color-background: transparent;
+  --crepe-color-on-background: var(--foreground);
+  --crepe-color-surface: var(--background);
+  --crepe-color-surface-low: var(--muted);
+  --crepe-color-on-surface: var(--foreground);
+  --crepe-color-on-surface-variant: var(--muted-foreground);
+  --crepe-color-outline: var(--border);
+  --crepe-color-primary: var(--primary);
+  --crepe-color-secondary: var(--secondary);
+  --crepe-color-on-secondary: var(--secondary-foreground);
+  --crepe-color-inline-code: var(--primary);
+  --crepe-color-error: var(--destructive);
+  --crepe-color-hover: var(--accent);
+  --crepe-color-selected: var(--accent);
+  --crepe-color-inline-area: var(--muted);
+
+  --crepe-font-title: var(--font-display, inherit);
+  --crepe-font-default: inherit;
+  --crepe-font-code: var(--font-mono, ui-monospace, monospace);
+
+  --crepe-shadow-1: none;
+  --crepe-shadow-2: 0 4px 16px rgb(0 0 0 / 0.08);
+
+  background: transparent;
+  padding: 0;
+}
+
+.duju-note-editor .milkdown .ProseMirror {
+  padding: 0 0 4rem 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+
+.duju-note-editor .milkdown .ProseMirror:focus {
+  outline: none;
+}
+
+.duju-note-editor .milkdown .ProseMirror h1,
+.duju-note-editor .milkdown .ProseMirror h2,
+.duju-note-editor .milkdown .ProseMirror h3,
+.duju-note-editor .milkdown .ProseMirror h4 {
+  font-family: var(--font-display, inherit);
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.duju-note-editor .milkdown .ProseMirror h1 {
+  font-size: 21px;
+}
+.duju-note-editor .milkdown .ProseMirror h2 {
+  font-size: 17px;
+}
+.duju-note-editor .milkdown .ProseMirror h3 {
+  font-size: 15.5px;
+}
+
+.duju-note-editor .milkdown .ProseMirror blockquote {
+  border-left: 2px solid var(--primary);
+  color: var(--muted-foreground);
+}
+
+.duju-note-editor .milkdown .ProseMirror code {
+  font-size: 12.5px;
+}
+
+.duju-note-editor .milkdown .ProseMirror li::marker {
+  color: var(--primary);
+}

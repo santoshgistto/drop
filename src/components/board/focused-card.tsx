@@ -6,18 +6,16 @@ import {
   Copy,
   Crop,
   ExternalLink,
-  Eye,
   FileText,
   FolderSearch,
   Link2,
   Maximize2,
-  Pencil,
   RefreshCw,
   X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react"
-import { Fragment, useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { domainOf } from "@/lib/board/types"
 import type { Card as CardType_Media } from "@/lib/board/types"
@@ -27,6 +25,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { NoteEditor } from "./note-editor"
 import { Separator } from "@/components/ui/separator"
 import {
   Dialog,
@@ -47,91 +46,6 @@ function useWindowWidth() {
   return w
 }
 
-/** Renders [[card-id]] / [[card-id|Label]] wikilinks as card chips.
- *  Note/prompt targets open in the focused view; url targets open in the browser. */
-function WikiText({ text }: { text: string }) {
-  const cards = useBoard((s) => s.cards)
-  const setFocused = useBoard((s) => s.setFocused)
-
-  const parts = text.split(/(\[\[[^\]]+\]\])/g)
-  return (
-    <>
-      {parts.map((part, i) => {
-        const m = part.match(/^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/)
-        if (!m) return <span key={i}>{part}</span>
-        const target = cards.find((c) => c.id === m[1].trim())
-        const label = m[2]?.trim() || target?.title || m[1].trim()
-        if (!target)
-          return (
-            <span key={i} className="rounded bg-muted px-1 text-muted-foreground line-through">
-              {label}
-            </span>
-          )
-        const Icon = TYPE_ICON[target.type]
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={() => {
-              if (target.type === "note" || target.type === "prompt") setFocused(target.id)
-              else if (target.type === "url") window.open(target.data.url, "_blank")
-            }}
-            className="inline-flex translate-y-px cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-[12.5px] font-medium text-foreground hover:border-primary"
-          >
-            <Icon className="size-3 text-muted-foreground" />
-            {label}
-          </button>
-        )
-      })}
-    </>
-  )
-}
-
-function MdPreview({ text }: { text: string }) {
-  return (
-    <div className="text-[14.5px] leading-relaxed text-muted-foreground">
-      {text.split("\n").map((ln, i) => {
-        if (ln.startsWith("## "))
-          return (
-            <h3 key={i} className="mt-4 mb-1.5 font-display text-[17px] font-semibold text-foreground">
-              {ln.slice(3)}
-            </h3>
-          )
-        if (ln.startsWith("# "))
-          return (
-            <h2 key={i} className="mt-5 mb-2 font-display text-[21px] font-bold text-foreground">
-              {ln.slice(2)}
-            </h2>
-          )
-        if (/^[-*] /.test(ln))
-          return (
-            <div key={i} className="my-0.5 flex gap-2">
-              <span className="text-primary">•</span>
-              <span>
-                <WikiText text={ln.slice(2)} />
-              </span>
-            </div>
-          )
-        const num = ln.match(/^(\d+)\. /)
-        if (num)
-          return (
-            <div key={i} className="my-0.5 flex gap-2">
-              <span className="tabular-nums text-primary">{num[1]}.</span>
-              <span>
-                <WikiText text={ln.replace(/^\d+\. /, "")} />
-              </span>
-            </div>
-          )
-        if (ln.trim() === "") return <div key={i} className="h-2.5" />
-        return (
-          <p key={i} className="my-0.5">
-            <WikiText text={ln} />
-          </p>
-        )
-      })}
-    </div>
-  )
-}
 
 /**
  * Generic card-focus container: notes are the first tenant,
@@ -520,6 +434,30 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
   const [copied, setCopied] = useState(false)
   const autoFired = useRef(false)
 
+  /* ---- zoom: width-based (layout grows), so native 2-axis scrolling pans
+     the tall full-page snapshot naturally */
+  const BASE_W = 1024 // matches max-w-5xl
+  const [zoom, setZoom] = useState(1)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [panningClip, setPanningClip] = useState(false)
+  const panRef = useRef<{ x: number; y: number; sl: number; st: number } | null>(null)
+  const zoomBy = (factor: number) => setZoom((z) => Math.min(4, Math.max(1, z * factor)))
+  const resetView = () => setZoom(1)
+
+  useEffect(() => {
+    setZoom(1)
+  }, [card.id])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "+" || e.key === "=") zoomBy(1.25)
+      if (e.key === "-") zoomBy(0.8)
+      if (e.key === "0") resetView()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+
   const retake = async () => {
     setCapturing(true)
     await captureClip(card.id)
@@ -572,9 +510,41 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
 
       {/* the snapshot */}
       <div
-        className="min-h-0 flex-1 overflow-y-auto px-6 pb-24"
+        ref={scrollRef}
+        className={cn(
+          "min-h-0 flex-1 overflow-auto px-6 pb-24",
+          zoom > 1 && (panningClip ? "cursor-grabbing" : "cursor-grab"),
+        )}
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) setFocused(null)
+        }}
+        onWheel={(e) => {
+          if (e.ctrlKey || e.metaKey) zoomBy(e.deltaY < 0 ? 1.12 : 0.9)
+        }}
+        onDoubleClick={() => (zoom > 1 ? resetView() : setZoom(2))}
+        onPointerDown={(e) => {
+          if (zoom <= 1 || !scrollRef.current) return
+          panRef.current = {
+            x: e.clientX,
+            y: e.clientY,
+            sl: scrollRef.current.scrollLeft,
+            st: scrollRef.current.scrollTop,
+          }
+          setPanningClip(true)
+          ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          if (!panRef.current || !scrollRef.current) return
+          scrollRef.current.scrollLeft = panRef.current.sl - (e.clientX - panRef.current.x)
+          scrollRef.current.scrollTop = panRef.current.st - (e.clientY - panRef.current.y)
+        }}
+        onPointerUp={() => {
+          panRef.current = null
+          setPanningClip(false)
+        }}
+        onPointerCancel={() => {
+          panRef.current = null
+          setPanningClip(false)
         }}
       >
         {card.data.clip ? (
@@ -583,9 +553,11 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
             alt={card.title}
             draggable={false}
             className={cn(
-              "mx-auto w-full max-w-5xl rounded-xl border border-border/60 shadow-xl shadow-foreground/10",
+              "mx-auto rounded-xl border border-border/60 shadow-xl shadow-foreground/10",
+              zoom === 1 && "w-full max-w-5xl",
               capturing && "opacity-50",
             )}
+            style={zoom > 1 ? { width: `${Math.round(BASE_W * zoom)}px`, maxWidth: "none" } : undefined}
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -613,6 +585,33 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
       {/* floating action pill */}
       <div className="pointer-events-none fixed inset-x-0 bottom-6 flex justify-center">
         <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-foreground/95 px-2 py-1.5 shadow-2xl shadow-foreground/30 backdrop-blur">
+          <button
+            type="button"
+            onClick={() => zoomBy(0.8)}
+            title="Zoom out (-)"
+            disabled={zoom <= 1}
+            className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15 disabled:opacity-40"
+          >
+            <ZoomOut className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={resetView}
+            title="Reset zoom (0)"
+            className="h-9 min-w-12 cursor-pointer rounded-xl px-1 text-center font-mono text-[11px] tabular-nums text-background/80 hover:bg-background/15"
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => zoomBy(1.25)}
+            title="Zoom in (+)"
+            disabled={zoom >= 4}
+            className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15 disabled:opacity-40"
+          >
+            <ZoomIn className="size-4" />
+          </button>
+          <div className="mx-0.5 h-5 w-px bg-background/25" />
           <button
             type="button"
             onClick={() => void retake()}
@@ -652,7 +651,6 @@ export function FocusedCard() {
   const spaces = useBoard((s) => s.spaces)
 
   const winW = useWindowWidth()
-  const [preview, setPreview] = useState(false)
   const [forceFull, setForceFull] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
 
@@ -660,7 +658,6 @@ export function FocusedCard() {
   const full = !isModal || forceFull
 
   useEffect(() => {
-    setPreview(false)
     setForceFull(false)
   }, [focusedId])
 
@@ -674,8 +671,8 @@ export function FocusedCard() {
   }, [card, setFocused])
 
   useEffect(() => {
-    if (card && !preview) bodyRef.current?.focus()
-  }, [card, preview])
+    if (card && card.type === "prompt") bodyRef.current?.focus()
+  }, [card])
 
   if (!card) return null
   if (card.type === "media") return <MediaViewer card={card} />
@@ -719,31 +716,13 @@ export function FocusedCard() {
           </Badge>
         )}
         <div className="flex-1" />
-        {isNote ? (
-          <Button
-            variant={preview ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setPreview((p) => !p)}
-          >
-            {preview ? (
-              <Fragment>
-                <Pencil className="size-3.5" /> Edit
-              </Fragment>
-            ) : (
-              <Fragment>
-                <Eye className="size-3.5" /> Preview
-              </Fragment>
-            )}
-          </Button>
-        ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void navigator.clipboard?.writeText(body).catch(() => {})}
-          >
-            <Copy className="size-3.5" /> Copy
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => void navigator.clipboard?.writeText(body).catch(() => {})}
+        >
+          <Copy className="size-3.5" /> {isNote ? "Copy markdown" : "Copy"}
+        </Button>
         {isModal && (
           <Button
             variant="ghost"
@@ -764,24 +743,19 @@ export function FocusedCard() {
             placeholder={isNote ? "Untitled note" : "Untitled prompt"}
             className="mb-3.5 h-auto border-0 bg-transparent font-display text-[26px] font-bold text-foreground shadow-none focus-visible:ring-0 focus-visible:border-transparent"
           />
-          {isNote && preview ? (
-            <MdPreview text={body} />
+          {isNote ? (
+            <NoteEditor
+              cardId={card.id}
+              defaultValue={body}
+              onMarkdown={(markdown) => patchData(card.id, { markdown })}
+            />
           ) : (
             <Textarea
               ref={bodyRef}
               value={body}
-              onChange={(e) =>
-                patchData(card.id, isNote ? { markdown: e.target.value } : { body: e.target.value })
-              }
-              placeholder={
-                isNote
-                  ? "Write in markdown — # headings, - lists…"
-                  : "Prompt body — use {variables} for fill-ins"
-              }
-              className={cn(
-                "min-h-80 w-full flex-1 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:border-transparent leading-relaxed",
-                isNote ? "text-[14.5px] text-muted-foreground" : "font-mono text-[13px] text-violet-950/80",
-              )}
+              onChange={(e) => patchData(card.id, { body: e.target.value })}
+              placeholder="Prompt body — use {variables} for fill-ins"
+              className="min-h-80 w-full flex-1 resize-none border-0 bg-transparent font-mono text-[13px] text-violet-950/80 shadow-none focus-visible:ring-0 focus-visible:border-transparent leading-relaxed"
             />
           )}
         </div>

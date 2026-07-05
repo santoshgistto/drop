@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.invoke("vault:importFiles", paths) as Promise<{
         cards: import("../lib/board/schema").SerializedCard[]
         skipped: string[]
+        content: Record<string, string>
       }>,
     importImageBytes: (data: ArrayBuffer, mime: string) =>
       ipcRenderer.invoke("vault:importImageBytes", data, mime) as Promise<

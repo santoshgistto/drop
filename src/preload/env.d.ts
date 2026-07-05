@@ -34,6 +34,7 @@ export interface ElectronAPI {
     importFiles: (paths: string[]) => Promise<{
       cards: import("@/lib/board/schema").SerializedCard[]
       skipped: string[]
+      content: Record<string, string>
     }>
     importImageBytes: (
       data: ArrayBuffer,

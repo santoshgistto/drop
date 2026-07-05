@@ -302,7 +302,7 @@ export const useBoard = create<BoardState>((set, get) => ({
     }
     if (paths.length === 0) return
     try {
-      const { cards: serialized, skipped } = await vault.importFiles(paths)
+      const { cards: serialized, skipped, content } = await vault.importFiles(paths)
       const { spaceId, spaces } = get()
       if (skipped.length > 0) {
         toast.warning(
@@ -320,7 +320,9 @@ export const useBoard = create<BoardState>((set, get) => ({
             ? { ...base, type: "folder", data: sc.data }
             : sc.type === "media"
               ? { ...base, type: "media", data: sc.data }
-              : { ...base, type: "file", data: sc.data as Extract<Card, { type: "file" }>["data"] }
+              : sc.type === "note"
+                ? { ...base, type: "note", data: { markdown: content?.[sc.id] ?? "" } }
+                : { ...base, type: "file", data: sc.data as Extract<Card, { type: "file" }>["data"] }
         set((s) => ({ cards: [...s.cards, card] }))
       }
       if (serialized.length > 0) {

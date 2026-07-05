@@ -3,6 +3,7 @@ import fs from "node:fs"
 import path from "node:path"
 import type { SerializedCard } from "../lib/board/schema"
 import { getConfiguredRoot } from "./vault"
+import { parseFrontmatter } from "./frontmatter"
 
 /**
  * Finder drag-in (PLAN.md "Real capture"):
@@ -60,7 +61,11 @@ const countEntries = (dir: string): number => {
   }
 }
 
-const importOne = (root: string, filePath: string): SerializedCard | "skipped" | null => {
+const importOne = (
+  root: string,
+  filePath: string,
+  contentOut: Record<string, string>,
+): SerializedCard | "skipped" | null => {
   let stat: fs.Stats
   try {
     stat = fs.statSync(filePath)
@@ -123,6 +128,26 @@ const importOne = (root: string, filePath: string): SerializedCard | "skipped" |
   }
 
   if (!ALLOWED_FILE_EXTS.has(ext)) return "skipped"
+
+  // Markdown becomes a NATIVE note card — content imported into the vault's
+  // notes/, editable in Milkdown, not a dead file reference. Obsidian-style
+  // frontmatter is split off (title honored); the body is the note.
+  if (ext === ".md" && stat.size <= 2 * 1024 * 1024) {
+    try {
+      const parsed = parseFrontmatter(fs.readFileSync(filePath, "utf8"))
+      const fmTitle = typeof parsed.data.title === "string" ? parsed.data.title : ""
+      contentOut[id] = parsed.content.replace(/^\n+/, "").replace(/\n+$/, "")
+      return {
+        id,
+        title: fmTitle || path.basename(filePath, ext),
+        grid: { ...grid, h: 2 },
+        type: "note",
+        data: { file: path.posix.join("notes", `${id}.md`) },
+      }
+    } catch {
+      /* unreadable as text — fall through to the file-card copy */
+    }
+  }
 
   const dest = uniqueDest(path.join(root, "vault", "files"), title)
   fs.mkdirSync(path.dirname(dest), { recursive: true })
@@ -226,12 +251,13 @@ export const registerImportIpc = () => {
     if (!root) throw new Error("No vault configured")
     const cards: SerializedCard[] = []
     const skipped: string[] = []
+    const content: Record<string, string> = {}
     for (const p of paths) {
-      const result = importOne(root, p)
+      const result = importOne(root, p, content)
       if (result === "skipped") skipped.push(path.basename(p))
       else if (result) cards.push(result)
     }
-    return { cards, skipped }
+    return { cards, skipped, content }
   })
 
   /** Pasted image bytes (clipboard) -> media card in the vault. */

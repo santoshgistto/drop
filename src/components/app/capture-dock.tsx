@@ -6,7 +6,9 @@ import { useBoard } from "@/store/board"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
 import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/expandable-tabs"
 
-const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "file", "media", "folder"]
+// "file" stays a valid card type (drag/paste imports still create file cards);
+// it just has no dock button — docs arrive by dropping them, not by clicking.
+const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media", "folder"]
 
 export function CaptureDock() {
   const draftType = useBoard((s) => s.draftType)
