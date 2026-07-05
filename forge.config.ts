@@ -88,7 +88,7 @@ const config: ForgeConfig = {
 
         execFileSync("hdiutil", [
           "create",
-          "-volname", "duju",
+          "-volname", "duju directory",
           "-srcfolder", staging,
           "-ov",
           "-format", "ULFO",
