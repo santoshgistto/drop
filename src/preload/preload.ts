@@ -28,6 +28,29 @@ contextBridge.exposeInMainWorld("electronAPI", {
     capture: (url: string, cardId: string) =>
       ipcRenderer.invoke("clips:capture", url, cardId) as Promise<string | null>,
   },
+  mcpAdmin: {
+    getStatus: () =>
+      ipcRenderer.invoke("mcp:getStatus") as Promise<{
+        enabled: boolean
+        running: boolean
+        url: string | null
+      }>,
+    setEnabled: (enabled: boolean) =>
+      ipcRenderer.invoke("mcp:setEnabled", enabled) as Promise<{
+        enabled: boolean
+        running: boolean
+        url: string | null
+      }>,
+  },
+  mcp: {
+    onRequest: (cb: (req: { id: string; op: string; args: unknown }) => void) => {
+      const listener = (_e: unknown, req: { id: string; op: string; args: unknown }) => cb(req)
+      ipcRenderer.on("mcp:request", listener)
+      return () => ipcRenderer.removeListener("mcp:request", listener)
+    },
+    respond: (payload: { id: string; ok: boolean; data?: unknown; error?: string }) =>
+      ipcRenderer.send("mcp:response", payload),
+  },
   updates: {
     onDownloaded: (cb: (info: { version?: string }) => void) => {
       const listener = (_e: unknown, info: { version?: string }) => cb(info)

@@ -5,9 +5,11 @@ import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
 import { BentoBoard } from "@/components/board/bento-board"
 import { FocusedCard } from "@/components/board/focused-card"
 import { CommandPalette } from "@/components/app/command-palette"
+import { SettingsDialog } from "@/components/app/settings-dialog"
 import { VaultSetup } from "@/components/app/vault-setup"
 import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner"
+import { registerMcpExecutor } from "@/lib/mcp-executor"
 import { cn } from "@/lib/utils"
 import { boardRedo, boardUndo, useBoard } from "@/store/board"
 import { Input } from "@/components/ui/input"
@@ -154,6 +156,18 @@ function useUpdateToast() {
 
 export function App() {
   useUpdateToast()
+  useEffect(() => {
+    // macOS-standard settings shortcut
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
+        e.preventDefault()
+        useBoard.getState().setSettingsOpen(true)
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+  useEffect(() => registerMcpExecutor(), [])
   useSpaceShortcuts()
   usePasteCapture()
   useBoardHistoryShortcuts()
@@ -210,6 +224,7 @@ export function App() {
       </div>
       <FocusedCard />
       <CommandPalette />
+      <SettingsDialog />
       <Toaster position="bottom-center" offset={{ bottom: 96 }} mobileOffset={{ bottom: 96 }} />
     </div>
   )

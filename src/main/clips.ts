@@ -42,12 +42,21 @@ const getWindow = (): BrowserWindow => {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      // In-memory partition (no "persist:" prefix): capture visits get their
+      // own cookie jar and — critically — their own session, so the
+      // download-cancel policy below can't leak onto the main window's
+      // default session (where it silently broke PDF-viewer saves, and its
+      // absence before first capture let pages write to ~/Downloads —
+      // an ambient TCC prompt the user never caused).
+      partition: "clip-capture",
       // clips are read-only visits: no popups, no media autoplay noise
       autoplayPolicy: "user-gesture-required",
     },
   })
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }))
   win.webContents.setAudioMuted(true)
+  // Pages can auto-trigger downloads (attachment headers, ad scripts);
+  // a hidden window must never be able to touch the user's disk.
   win.webContents.session.on("will-download", (e) => e.preventDefault())
   return win
 }

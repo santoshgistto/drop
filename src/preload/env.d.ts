@@ -1,3 +1,9 @@
+interface McpStatus {
+  enabled: boolean
+  running: boolean
+  url: string | null
+}
+
 export interface ElectronAPI {
   clipboard: {
     read: () => Promise<string>
@@ -19,6 +25,14 @@ export interface ElectronAPI {
   }
   clips: {
     capture: (url: string, cardId: string) => Promise<string | null>
+  }
+  mcpAdmin: {
+    getStatus: () => Promise<McpStatus>
+    setEnabled: (enabled: boolean) => Promise<McpStatus>
+  }
+  mcp: {
+    onRequest: (cb: (req: { id: string; op: string; args: unknown }) => void) => () => void
+    respond: (payload: { id: string; ok: boolean; data?: unknown; error?: string }) => void
   }
   updates: {
     onDownloaded: (cb: (info: { version?: string }) => void) => () => void

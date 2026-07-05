@@ -112,11 +112,16 @@ interface BoardState {
   /** Open a url card in the default browser. */
   openUrlCard: (id: string) => void
   setFocused: (id: string | null) => void
+  settingsOpen: boolean
+  setSettingsOpen: (open: boolean) => void
   showToast: (msg: string) => void
 
   startDraft: (type: CardType) => void
   cancelDraft: () => void
   commitDraft: (payload: DraftPayload) => void
+  /** MCP entry point: create a card in a specific space (not necessarily the
+   *  open one), reusing the exact click-path logic. Returns the card. */
+  addCardTo: (spaceId: string, type: CardType, payload: DraftPayload, tags?: string[]) => Card
   addCaptured: (text: string) => void
 
   renameCard: (id: string, title: string) => void
@@ -179,7 +184,7 @@ const buildCard = (
         ...base,
         type,
         title: "Dropped folder",
-        data: { folderPath: "~/Downloads/dropped-folder", itemCount: 17 },
+        data: { folderPath: "~/Projects/inbox", itemCount: 17 },
       }
   }
 }
@@ -515,6 +520,8 @@ export const useBoard = create<BoardState>()(
   toggleArrange: () => set((s) => ({ arrange: !s.arrange, draftType: null })),
   toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
   setFocused: (focusedId) => set({ focusedId }),
+  settingsOpen: false,
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
 
   showToast: (msg) => {
     toast.success(msg, { duration: 1600 })
@@ -522,6 +529,20 @@ export const useBoard = create<BoardState>()(
 
   startDraft: (type) => set({ draftType: type, arrange: false }),
   cancelDraft: () => set({ draftType: null }),
+
+  addCardTo: (spaceId, type, payload, tags) => {
+    const { cards } = get()
+    const defaultH = type === "prompt" || type === "media" ? 2 : 1
+    const pos = findNextPosition(cards, spaceId, 2, defaultH)
+    let card = buildCard(type, spaceId, payload, { ...pos, w: 2, h: defaultH })
+    if (card.type === "prompt" && tags?.length) card = { ...card, data: { ...card.data, tags } }
+    set((s) => ({ cards: [...s.cards, card] }))
+    if (card.type === "url") {
+      void get().fetchUrlMeta(card.id)
+      void get().captureClip(card.id)
+    }
+    return card
+  },
 
   commitDraft: (payload) => {
     const { draftType, spaceId, cards, spaces, showToast } = get()

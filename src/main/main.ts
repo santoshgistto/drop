@@ -7,6 +7,8 @@ import { registerImportIpc } from "./import-files"
 import { registerUrlMetaIpc } from "./url-meta"
 import { registerClipsIpc } from "./clips"
 import { initUpdater } from "./updater"
+import { initMcpBridge } from "./mcp/bridge"
+import { initMcp } from "./mcp/server"
 
 // duju:// serves files from inside the vault (media thumbnails etc.) to the
 // renderer without disabling webSecurity. Must be declared before app.ready.
@@ -135,6 +137,8 @@ app.on("ready", () => {
   })
   createWindow()
   initUpdater(() => mainWindow)
+  initMcpBridge(() => mainWindow)
+  initMcp()
 })
 
 app.on("window-all-closed", () => {

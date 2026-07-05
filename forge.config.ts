@@ -1,8 +1,10 @@
 import type { ForgeConfig } from "@electron-forge/shared-types"
+import { execFileSync } from "node:child_process"
+import fs from "node:fs"
+import path from "node:path"
 import { MakerSquirrel } from "@electron-forge/maker-squirrel"
 import { MakerZIP } from "@electron-forge/maker-zip"
 import { MakerDeb } from "@electron-forge/maker-deb"
-import { MakerDMG } from "@electron-forge/maker-dmg"
 import { PublisherGithub } from "@electron-forge/publisher-github"
 import { VitePlugin } from "@electron-forge/plugin-vite"
 import { AutoUnpackNativesPlugin } from "@electron-forge/plugin-auto-unpack-natives"
@@ -46,13 +48,60 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   makers: [
-    // DMG = first install; ZIP = what Squirrel.Mac actually updates from.
-    // Both must be attached to every release.
-    new MakerDMG({ format: "ULFO", icon: "./assets/icon.icns" }),
+    // ZIP = what Squirrel.Mac actually updates from — never remove it.
+    // The DMG (first-install artifact) is built by the postMake hook below
+    // with plain hdiutil: @electron-forge/maker-dmg drags in appdmg's
+    // unmaintained native deps (macos-alias/volume.node) which no longer
+    // build reliably under pnpm's script blocking / modern Node.
     new MakerZIP({}, ["darwin"]),
     new MakerSquirrel({}),
     new MakerDeb({}),
   ],
+  hooks: {
+    // Build duju-<version>-<arch>.dmg from the packaged .app using hdiutil
+    // (first-party, zero native deps) and append it to makeResults so the
+    // GitHub publisher uploads it alongside the ZIP.
+    postMake: async (_forgeConfig, makeResults) => {
+      for (const result of makeResults) {
+        if (result.platform !== "darwin") continue
+
+        const version = result.packageJSON.version as string
+        const appDir = path.resolve(`out/duju-darwin-${result.arch}`)
+        const appPath = path.join(appDir, "duju.app")
+        if (!fs.existsSync(appPath)) {
+          console.warn(`postMake dmg: ${appPath} not found — skipping`)
+          continue
+        }
+
+        // Staging folder: the app + an /Applications symlink = the classic
+        // drag-to-install window, no DS_Store theming required.
+        const staging = path.join(appDir, "dmg-staging")
+        fs.rmSync(staging, { recursive: true, force: true })
+        fs.mkdirSync(staging, { recursive: true })
+        execFileSync("cp", ["-R", appPath, path.join(staging, "duju.app")])
+        fs.symlinkSync("/Applications", path.join(staging, "Applications"))
+
+        const dmgDir = path.resolve(`out/make/dmg/${result.arch}`)
+        fs.mkdirSync(dmgDir, { recursive: true })
+        const dmgPath = path.join(dmgDir, `duju-${version}-${result.arch}.dmg`)
+        fs.rmSync(dmgPath, { force: true })
+
+        execFileSync("hdiutil", [
+          "create",
+          "-volname", "duju",
+          "-srcfolder", staging,
+          "-ov",
+          "-format", "ULFO",
+          dmgPath,
+        ], { stdio: "inherit" })
+
+        fs.rmSync(staging, { recursive: true, force: true })
+        result.artifacts.push(dmgPath)
+        console.log(`postMake dmg: built ${dmgPath}`)
+      }
+      return makeResults
+    },
+  },
   publishers: [
     new PublisherGithub({
       repository: { owner: GITHUB_OWNER, name: RELEASES_REPO },

@@ -1,4 +1,4 @@
-import { ArrowRight, Pencil } from "lucide-react"
+import { ArrowRight, Pencil, Settings } from "lucide-react"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { domainOf, type Card, type CardType } from "@/lib/board/types"
@@ -39,6 +39,7 @@ export function CommandPalette() {
   const setFocused = useBoard((s) => s.setFocused)
   const startDraft = useBoard((s) => s.startDraft)
   const toggleArrange = useBoard((s) => s.toggleArrange)
+  const setSettingsOpen = useBoard((s) => s.setSettingsOpen)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -147,6 +148,17 @@ export function CommandPalette() {
               </CommandItem>
             )
           })}
+          <CommandItem
+            value="open-settings"
+            keywords={["settings", "preferences", "mcp", "server"]}
+            onSelect={() => {
+              setOpen(false)
+              setSettingsOpen(true)
+            }}
+          >
+            <Settings className="size-3.5 text-muted-foreground" />
+            <span>Open settings</span>
+          </CommandItem>
           <CommandItem
             value="toggle-arrange"
             keywords={["arrange", "edit", "layout", "move"]}
