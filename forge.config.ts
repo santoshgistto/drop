@@ -24,8 +24,8 @@ const shouldSign = process.platform === "darwin" && !!process.env.APPLE_API_KEY
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    name: "duju",
-    executableName: "duju",
+    name: "duju directory",
+    executableName: "duju-directory",
     icon: "./assets/icon", // .icns / .ico appended per-platform
     appBundleId: "directory.duju.app",
     appCategoryType: "public.app-category.productivity",
