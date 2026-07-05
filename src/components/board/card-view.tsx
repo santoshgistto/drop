@@ -31,6 +31,7 @@ import {
 import { domainOf, SIZE_PRESETS, type Card, type CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EditableTitle, EditableAnnotation } from "./editable-text"
+import { NotePreview } from "./note-preview"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 
@@ -459,9 +460,9 @@ export function CardView({ card }: { card: Card }) {
         />
 
         {card.grid.h > 1 && (
-          <p className="mt-2 min-h-0 flex-1 overflow-hidden text-[12px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
-            {card.data.markdown}
-          </p>
+          <div className="mt-2 min-h-0 flex-1 overflow-hidden">
+            <NotePreview markdown={card.data.markdown} />
+          </div>
         )}
 
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}

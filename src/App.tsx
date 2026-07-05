@@ -4,6 +4,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
 import { BentoBoard } from "@/components/board/bento-board"
 import { FocusedCard } from "@/components/board/focused-card"
+import { CommandPalette } from "@/components/app/command-palette"
 import { VaultSetup } from "@/components/app/vault-setup"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
@@ -190,6 +191,7 @@ export function App() {
         </div>
       </div>
       <FocusedCard />
+      <CommandPalette />
       <Toaster position="bottom-center" offset={{ bottom: 96 }} mobileOffset={{ bottom: 96 }} />
     </div>
   )
