@@ -47,6 +47,9 @@ export interface MediaData {
   thumb?: string
   width?: number
   height?: number
+  /** focal point for the card-face crop (object-position), 0-100 each axis */
+  focusX?: number
+  focusY?: number
 }
 export interface FolderData {
   folderPath: string

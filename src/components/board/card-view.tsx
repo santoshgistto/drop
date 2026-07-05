@@ -61,7 +61,17 @@ export const EDGE: Record<CardType, string> = {
 }
 
 /** Placeholder media thumbnail — abstract shapes. */
-function MediaThumb({ hue, thumb }: { hue: number; thumb?: string }) {
+function MediaThumb({
+  hue,
+  thumb,
+  focusX,
+  focusY,
+}: {
+  hue: number
+  thumb?: string
+  focusX?: number
+  focusY?: number
+}) {
   if (thumb) {
     return (
       <img
@@ -69,6 +79,7 @@ function MediaThumb({ hue, thumb }: { hue: number; thumb?: string }) {
         alt=""
         draggable={false}
         className="block h-full w-full object-cover"
+        style={{ objectPosition: `${focusX ?? 50}% ${focusY ?? 50}%` }}
       />
     )
   }
@@ -280,7 +291,7 @@ export function CardView({ card }: { card: Card }) {
           arrange ? "cursor-grab" : "cursor-zoom-in",
         )}
       >
-        <MediaThumb hue={card.data.hue} thumb={card.data.thumb} />
+        <MediaThumb hue={card.data.hue} thumb={card.data.thumb} focusX={card.data.focusX} focusY={card.data.focusY} />
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>
     )

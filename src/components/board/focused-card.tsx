@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Crop,
   ExternalLink,
   Eye,
   FileText,
@@ -163,6 +164,59 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
       ? `duju://${card.data.thumb}`
       : null
 
+  /* ---- reframe mode: drag a frame (the card's exact tile aspect) over the
+     image to choose what the card face shows (object-position focal point) */
+  const patchData = useBoard((s) => s.patchData)
+  const cellWidth = useBoard((s) => s.cellWidth)
+  const [adjust, setAdjust] = useState(false)
+  const [focus, setFocusPt] = useState({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+  const dragRef = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null)
+  const imgBoxRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setAdjust(false)
+    setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+  }, [card.id, card.data.focusX, card.data.focusY])
+
+  const canAdjust = !!card.data.width && !!card.data.height && !!card.data.thumb
+  const imgAR = canAdjust ? card.data.width! / card.data.height! : 1
+  const cellAR = (card.grid.w * cellWidth) / (card.grid.h * 86)
+  // object-cover visible region, as % of the image box
+  const fracW = imgAR > cellAR ? (cellAR / imgAR) * 100 : 100
+  const fracH = imgAR > cellAR ? 100 : (imgAR / cellAR) * 100
+  const frameLeft = (focus.x / 100) * (100 - fracW)
+  const frameTop = (focus.y / 100) * (100 - fracH)
+
+  const onFramePointerMove = (e: React.PointerEvent) => {
+    if (!dragRef.current || !imgBoxRef.current) return
+    const rect = imgBoxRef.current.getBoundingClientRect()
+    const travelX = (rect.width * (100 - fracW)) / 100
+    const travelY = (rect.height * (100 - fracH)) / 100
+    const nx = travelX > 0 ? dragRef.current.fx + ((e.clientX - dragRef.current.x) / travelX) * 100 : focus.x
+    const ny = travelY > 0 ? dragRef.current.fy + ((e.clientY - dragRef.current.y) / travelY) * 100 : focus.y
+    setFocusPt({ x: Math.min(100, Math.max(0, nx)), y: Math.min(100, Math.max(0, ny)) })
+  }
+
+  // While reframing, Esc cancels the frame — not the viewer (capture phase
+  // beats the generic close handler).
+  useEffect(() => {
+    if (!adjust) return
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopImmediatePropagation()
+        setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+        setAdjust(false)
+      }
+    }
+    window.addEventListener("keydown", onEsc, { capture: true })
+    return () => window.removeEventListener("keydown", onEsc, { capture: true })
+  }, [adjust, card.data.focusX, card.data.focusY])
+
+  const applyFraming = () => {
+    patchData(card.id, { focusX: Math.round(focus.x), focusY: Math.round(focus.y) })
+    setAdjust(false)
+  }
+
   return (
     <div
       onMouseDown={(e) => {
@@ -187,14 +241,8 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
             {index + 1} / {siblings.length}
           </span>
         )}
-        {card.data.vaultPath && (
-          <button
-            type="button"
-            onClick={() => revealCard(card.id)}
-            className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-medium text-white/80 hover:bg-white/10"
-          >
-            <FolderSearch className="size-3.5" /> Reveal in Finder
-          </button>
+        {adjust && (
+          <span className="text-[11px] text-white/60">Drag the frame · card shows this region</span>
         )}
       </div>
 
@@ -205,17 +253,39 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
         }}
       >
         {src ? (
-          <img
-            src={src}
-            alt={card.title}
-            draggable={false}
-            className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
-          />
+          <div ref={imgBoxRef} className="relative inline-block max-h-full max-w-full">
+            <img
+              src={src}
+              alt={card.title}
+              draggable={false}
+              className="max-h-[76vh] max-w-full rounded-lg object-contain shadow-2xl"
+            />
+            {adjust && (
+              <div
+                onPointerDown={(e) => {
+                  dragRef.current = { x: e.clientX, y: e.clientY, fx: focus.x, fy: focus.y }
+                  ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+                }}
+                onPointerMove={onFramePointerMove}
+                onPointerUp={() => (dragRef.current = null)}
+                onPointerCancel={() => (dragRef.current = null)}
+                className="absolute cursor-grab rounded-md border-2 border-white active:cursor-grabbing"
+                style={{
+                  left: `${frameLeft}%`,
+                  top: `${frameTop}%`,
+                  width: `${fracW}%`,
+                  height: `${fracH}%`,
+                  boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)",
+                }}
+                title="Drag to choose what the card shows"
+              />
+            )}
+          </div>
         ) : (
           <div className="text-[13px] text-white/60">No image data for this card</div>
         )}
 
-        {index > 0 && (
+        {!adjust && index > 0 && (
           <button
             type="button"
             onClick={() => setFocused(siblings[index - 1].id)}
@@ -225,7 +295,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
             <ChevronLeft className="size-5" />
           </button>
         )}
-        {index < siblings.length - 1 && (
+        {!adjust && index < siblings.length - 1 && (
           <button
             type="button"
             onClick={() => setFocused(siblings[index + 1].id)}
@@ -235,6 +305,58 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
             <ChevronRight className="size-5" />
           </button>
         )}
+      </div>
+
+      {/* floating action pill (mirrors the url snapshot peek) */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-6 flex justify-center">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-white/10 px-2 py-1.5 shadow-2xl backdrop-blur-md">
+          {adjust ? (
+            <>
+              <button
+                type="button"
+                onClick={applyFraming}
+                title="Apply framing"
+                className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
+              >
+                <Check className="size-4 text-green-400" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+                  setAdjust(false)
+                }}
+                title="Cancel"
+                className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
+              >
+                <X className="size-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              {canAdjust && (
+                <button
+                  type="button"
+                  onClick={() => setAdjust(true)}
+                  title="Adjust card framing"
+                  className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
+                >
+                  <Crop className="size-4" />
+                </button>
+              )}
+              {card.data.vaultPath && (
+                <button
+                  type="button"
+                  onClick={() => revealCard(card.id)}
+                  title="Reveal in Finder"
+                  className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
+                >
+                  <FolderSearch className="size-4" />
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   )
