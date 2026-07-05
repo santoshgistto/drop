@@ -9,7 +9,6 @@ import {
   FileText,
   FolderSearch,
   Link2,
-  Maximize2,
   RefreshCw,
   X,
   ZoomIn,
@@ -27,30 +26,6 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { NoteEditor } from "./note-editor"
 import { Separator } from "@/components/ui/separator"
-import {
-  Dialog,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-} from "@/components/ui/dialog"
-
-const BREAKPOINT = 900
-
-function useWindowWidth() {
-  const [w, setW] = useState(() => (typeof window === "undefined" ? 1200 : window.innerWidth))
-  useEffect(() => {
-    const onResize = () => setW(window.innerWidth)
-    window.addEventListener("resize", onResize)
-    return () => window.removeEventListener("resize", onResize)
-  }, [])
-  return w
-}
-
-
-/**
- * Generic card-focus container: notes are the first tenant,
- * prompts reuse it, stacks will too. Modal at >=900px window, full-window below.
- */
 /** Quick-look style media viewer: dark immersive overlay, original image at
  *  full fidelity, arrow-key navigation across the space's media cards. */
 function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }> }) {
@@ -650,16 +625,7 @@ export function FocusedCard() {
   const patchData = useBoard((s) => s.patchData)
   const spaces = useBoard((s) => s.spaces)
 
-  const winW = useWindowWidth()
-  const [forceFull, setForceFull] = useState(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
-
-  const isModal = winW >= BREAKPOINT
-  const full = !isModal || forceFull
-
-  useEffect(() => {
-    setForceFull(false)
-  }, [focusedId])
 
   useEffect(() => {
     if (!card) return
@@ -686,29 +652,23 @@ export function FocusedCard() {
   const Icon = TYPE_ICON[card.type]
   const spaceLabel = spaces.find((s) => s.id === card.spaceId)?.label
 
-  const editorContent = (
-    <div
-      className={cn(
-        "flex flex-col overflow-hidden bg-background transition-all duration-200",
-        full
-          ? "h-full w-full rounded-none border-0"
-          : "h-[min(84vh,760px)] w-[min(85vw,920px)] rounded-2xl border border-border shadow-2xl shadow-foreground/25",
-      )}
-    >
-      {/* Header toolbar */}
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col bg-background">
+      {/* Header */}
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-3">
         <Button
           variant="ghost"
           size="icon-sm"
           onClick={() => setFocused(null)}
         >
-          {full ? <ArrowLeft className="size-4" /> : <X className="size-4" />}
+          <ArrowLeft className="size-4" />
         </Button>
         <div className={cn("flex size-6.5 items-center justify-center rounded-lg border", TINT[card.type], EDGE[card.type])}>
           <Icon className="size-3.5 text-foreground" />
         </div>
+        <span className="truncate text-sm font-medium text-foreground">{card.title || (isNote ? "Untitled note" : "Untitled prompt")}</span>
         <span className="text-xs text-muted-foreground">
-          {spaceLabel} · {TYPE_LABEL[card.type]} · {full ? "Full window" : "Focused"}
+          {spaceLabel}
         </span>
         {!isNote && (
           <Badge variant="outline" className="h-4 rounded px-1.5 font-mono text-[9.5px] text-violet-700">
@@ -723,15 +683,6 @@ export function FocusedCard() {
         >
           <Copy className="size-3.5" /> {isNote ? "Copy markdown" : "Copy"}
         </Button>
-        {isModal && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setForceFull((f) => !f)}
-          >
-            <Maximize2 className={cn("size-3.5", forceFull && "text-primary")} />
-          </Button>
-        )}
       </div>
 
       {/* Prose column */}
@@ -769,30 +720,8 @@ export function FocusedCard() {
         <Separator orientation="vertical" className="h-3" />
         <span>Saved to vault</span>
         <div className="flex-1" />
-        <span>{isModal ? "Esc to close" : "Window under 900px — full-window mode"}</span>
+        <span>Esc to close</span>
       </div>
     </div>
-  )
-
-  // Full-window mode: render directly without Dialog
-  if (full) {
-    return (
-      <div className="fixed inset-0 z-40 flex items-center justify-center bg-background">
-        {editorContent}
-      </div>
-    )
-  }
-
-  // Modal mode: use shadcn Dialog
-  return (
-    <Dialog open onOpenChange={(open) => !open && setFocused(null)}>
-      <DialogPortal>
-        <DialogOverlay />
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <DialogTitle className="sr-only">{card.title || "Edit card"}</DialogTitle>
-          {editorContent}
-        </div>
-      </DialogPortal>
-    </Dialog>
   )
 }
