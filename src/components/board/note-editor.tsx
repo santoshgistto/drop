@@ -1,4 +1,5 @@
 import { Crepe } from "@milkdown/crepe"
+import { wikilinkPlugins } from "./wikilink-plugin"
 import { useEffect, useRef } from "react"
 import "@milkdown/crepe/theme/common/style.css"
 import "@milkdown/crepe/theme/frame.css"
@@ -47,6 +48,8 @@ export function NoteEditor({
         },
       },
     })
+
+    crepe.editor.use(wikilinkPlugins)
 
     crepe.on((listener) => {
       listener.markdownUpdated((_ctx, markdown) => {

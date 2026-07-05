@@ -18,6 +18,16 @@ import {
 import { useEffect, useRef, useState } from "react"
 import type { ComponentType } from "react"
 import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { domainOf, SIZE_PRESETS, type Card, type CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EditableTitle, EditableAnnotation } from "./editable-text"
@@ -174,6 +184,7 @@ function CardToolbar({
   const revealCard = useBoard((s) => s.revealCard)
   const openUrlCard = useBoard((s) => s.openUrlCard)
   const captureClip = useBoard((s) => s.captureClip)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const copyValue =
     card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : null
@@ -247,12 +258,36 @@ function CardToolbar({
       })}
       <Tooltip>
         <TooltipTrigger
-          render={<Button variant="ghost" size="icon-xs" onClick={() => removeCard(card.id)} />}
+          render={<Button variant="ghost" size="icon-xs" onClick={() => setConfirmDelete(true)} />}
         >
           <Trash2 className="size-3 text-destructive" />
         </TooltipTrigger>
         <TooltipContent>Delete</TooltipContent>
       </Tooltip>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{card.title || "Untitled"}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {card.type === "note" || card.type === "prompt"
+                ? "Its markdown file is removed from the vault. ⌘Z undoes this."
+                : card.type === "folder"
+                  ? "Only the card is removed — the folder on disk is untouched. ⌘Z undoes this."
+                  : "The card is removed from the board. ⌘Z undoes this."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => removeCard(card.id)}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

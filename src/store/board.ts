@@ -1,6 +1,7 @@
 import { toast } from "sonner"
 import { Folder } from "lucide-react"
 import { create } from "zustand"
+import { temporal } from "zundo"
 
 type LayoutItem = { i: string; x: number; y: number; w: number; h: number }
 type Layout = LayoutItem[]
@@ -183,7 +184,9 @@ const buildCard = (
   }
 }
 
-export const useBoard = create<BoardState>((set, get) => ({
+export const useBoard = create<BoardState>()(
+  temporal(
+    (set, get) => ({
   spaces: SEED_SPACES,
   cards: SEED_CARDS,
   spaceId: "dev",
@@ -589,7 +592,20 @@ export const useBoard = create<BoardState>((set, get) => ({
         return { ...c, grid: { x, y, w, h } }
       }),
     })),
-}))
+    }),
+    {
+      // Undo tracks content, not view state: cards + spaces only.
+      partialize: (s) => ({ cards: s.cards, spaces: s.spaces }),
+      limit: 100,
+      equality: (a, b) => a.cards === b.cards && a.spaces === b.spaces,
+    },
+  ),
+)
+
+/** Board-level undo/redo (zundo). Editors keep their own history — callers
+ *  must not invoke these while focus is inside an input or the note editor. */
+export const boardUndo = () => useBoard.temporal.getState().undo()
+export const boardRedo = () => useBoard.temporal.getState().redo()
 
 /* ------------------------------------------------------------ write-behind
    Any change to spaces/cards persists to the vault (Electron) or localStorage

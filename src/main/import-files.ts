@@ -32,13 +32,21 @@ const humanSize = (bytes: number): string => {
 
 /** v0 allowlist: media plus these document types. Everything else is skipped
  *  with a toast — no zips, no apps, no surprises in the vault. */
-export const ALLOWED_FILE_EXTS = new Set([".txt", ".md", ".pdf", ".csv"])
+export const ALLOWED_FILE_EXTS = new Set([".txt", ".md", ".pdf", ".csv", ".html", ".htm", ".jsx", ".tsx", ".js", ".ts", ".css", ".json"])
 
 const KIND_BY_EXT: Record<string, string> = {
   ".pdf": "Document",
   ".md": "Markdown",
   ".txt": "Text",
   ".csv": "Data",
+  ".json": "Data",
+  ".html": "Web page",
+  ".htm": "Web page",
+  ".jsx": "React",
+  ".tsx": "React",
+  ".js": "Source",
+  ".ts": "Source",
+  ".css": "Styles",
 }
 
 const kindFor = (ext: string) => KIND_BY_EXT[ext] ?? (ext ? `${ext.slice(1).toUpperCase()} file` : "File")

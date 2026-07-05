@@ -6,7 +6,8 @@ import { BentoBoard } from "@/components/board/bento-board"
 import { FocusedCard } from "@/components/board/focused-card"
 import { VaultSetup } from "@/components/app/vault-setup"
 import { Toaster } from "@/components/ui/sonner"
-import { useBoard } from "@/store/board"
+import { cn } from "@/lib/utils"
+import { boardRedo, boardUndo, useBoard } from "@/store/board"
 import { Input } from "@/components/ui/input"
 
 function Header() {
@@ -18,9 +19,15 @@ function Header() {
   const count = useBoard((s) => s.cards.filter((c) => c.spaceId === s.spaceId).length)
 
   const label = spaces.find((s) => s.id === spaceId)?.label
+  // hiddenInset title bar: the header doubles as the drag region, padded past
+  // the traffic lights when running as the mac app
+  const isMacApp =
+    typeof navigator !== "undefined" && /Mac/.test(navigator.platform) && !!window.electronAPI
 
   return (
-    <header className="flex items-center gap-3 px-5 pt-4 pb-3">
+    <header
+      className={cn("app-drag flex items-center gap-3 px-5 pt-4 pb-3", isMacApp && "pl-20")}
+    >
       <h1 className="font-display text-[22px] font-bold text-foreground">{label}</h1>
       <span className="text-xs text-muted-foreground">
         {count} {count === 1 ? "card" : "cards"}
@@ -38,6 +45,30 @@ function Header() {
       </div>
     </header>
   )
+}
+
+/** Board undo/redo — never while typing (inputs and the note editor own
+ *  their own history stacks). */
+function useBoardHistoryShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return
+      const el = document.activeElement as HTMLElement | null
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.isContentEditable ||
+          el.closest(".duju-note-editor"))
+      )
+        return
+      e.preventDefault()
+      if (e.shiftKey) boardRedo()
+      else boardUndo()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 }
 
 /** Cmd+1…9 switches spaces. */
@@ -106,6 +137,7 @@ function usePasteCapture() {
 export function App() {
   useSpaceShortcuts()
   usePasteCapture()
+  useBoardHistoryShortcuts()
   const hydrated = useBoard((s) => s.hydrated)
   const hydrate = useBoard((s) => s.hydrate)
 

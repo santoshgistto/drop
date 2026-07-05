@@ -9,6 +9,7 @@ import {
   FileText,
   FolderSearch,
   Link2,
+  Maximize2,
   RefreshCw,
   X,
   ZoomIn,
@@ -26,6 +27,30 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { NoteEditor } from "./note-editor"
 import { Separator } from "@/components/ui/separator"
+import {
+  Dialog,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+} from "@/components/ui/dialog"
+
+const BREAKPOINT = 900
+
+function useWindowWidth() {
+  const [w, setW] = useState(() => (typeof window === "undefined" ? 1200 : window.innerWidth))
+  useEffect(() => {
+    const onResize = () => setW(window.innerWidth)
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [])
+  return w
+}
+
+
+/**
+ * Generic card-focus container: notes are the first tenant,
+ * prompts reuse it, stacks will too. Modal at >=900px window, full-window below.
+ */
 /** Quick-look style media viewer: dark immersive overlay, original image at
  *  full fidelity, arrow-key navigation across the space's media cards. */
 function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }> }) {
@@ -344,12 +369,52 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
   )
 }
 
-/** File preview: Chromium's built-in viewer over duju:// handles pdf (and
- *  plain text) — everything else gets an info panel with Reveal. */
+const CODE_EXTS = ["txt", "md", "csv", "js", "jsx", "ts", "tsx", "css", "json"]
+
+/** Read-only source pane for code/text files: fetched over duju://, rendered
+ *  with line numbers on the viewer's dark chrome. Never executed. */
+function CodePane({ vaultPath }: { vaultPath: string }) {
+  const [text, setText] = useState<string | null>(null)
+  const [err, setErr] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    fetch(`duju://${vaultPath}`)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((t) => alive && setText(t.length > 500_000 ? `${t.slice(0, 500_000)}\n… (truncated)` : t))
+      .catch(() => alive && setErr(true))
+    return () => {
+      alive = false
+    }
+  }, [vaultPath])
+
+  if (err) return <div className="flex h-full items-center justify-center text-[13px] text-white/60">Could not read file</div>
+  if (text === null) return <div className="flex h-full items-center justify-center text-[13px] text-white/50">Loading…</div>
+
+  const lines = text.split("\n")
+  return (
+    <div className="h-full overflow-auto rounded-lg bg-[#101012] shadow-2xl">
+      <div className="grid min-w-max grid-cols-[auto_1fr] gap-x-4 p-4 font-mono text-[12px] leading-[1.7]">
+        {lines.map((ln, i) => (
+          <div key={i} className="contents">
+            <span className="select-none text-right text-white/25 tabular-nums">{i + 1}</span>
+            <span className="whitespace-pre text-white/85">{ln || " "}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** File preview: pdf via Chromium's viewer, html rendered in a fully sandboxed
+ *  iframe (no scripts), code/text as a source pane — else info panel. */
 function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> }) {
   const setFocused = useBoard((s) => s.setFocused)
   const revealCard = useBoard((s) => s.revealCard)
-  const previewable = ["pdf", "txt", "md", "csv"].includes(card.data.ext)
+  const isPdf = card.data.ext === "pdf"
+  const isHtml = card.data.ext === "html" || card.data.ext === "htm"
+  const isCode = CODE_EXTS.includes(card.data.ext)
+  const previewable = isPdf || isHtml || isCode
 
   return (
     <div
@@ -381,11 +446,23 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
 
       {previewable ? (
         <div className="min-h-0 flex-1 px-6 pb-6">
-          <iframe
-            src={`duju://${card.data.vaultPath}`}
-            title={card.title}
-            className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
-          />
+          {isPdf ? (
+            <iframe
+              src={`duju://${card.data.vaultPath}`}
+              title={card.title}
+              className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
+            />
+          ) : isHtml ? (
+            // sandbox="" = opaque origin, no scripts, no forms — a static render
+            <iframe
+              src={`duju://${card.data.vaultPath}`}
+              title={card.title}
+              sandbox=""
+              className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
+            />
+          ) : (
+            <CodePane vaultPath={card.data.vaultPath} />
+          )}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 pb-10">
@@ -667,9 +744,7 @@ export function FocusedCard() {
           <Icon className="size-3.5 text-foreground" />
         </div>
         <span className="truncate text-sm font-medium text-foreground">{card.title || (isNote ? "Untitled note" : "Untitled prompt")}</span>
-        <span className="text-xs text-muted-foreground">
-          {spaceLabel}
-        </span>
+        <span className="text-xs text-muted-foreground">{spaceLabel}</span>
         {!isNote && (
           <Badge variant="outline" className="h-4 rounded px-1.5 font-mono text-[9.5px] text-violet-700">
             {card.data.model}

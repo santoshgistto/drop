@@ -67,7 +67,7 @@ ipcMain.handle("dialog:selectImportPaths", async (_e, kind: "file" | "media" | "
       kind === "media"
         ? [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "avif", "heic", "bmp", "tiff", "svg"] }]
         : kind === "file"
-          ? [{ name: "Documents", extensions: ["txt", "md", "pdf", "csv"] }]
+          ? [{ name: "Documents & code", extensions: ["txt", "md", "pdf", "csv", "html", "htm", "jsx", "tsx", "js", "ts", "css", "json"] }]
           : undefined,
   })
   return result.canceled ? [] : result.filePaths
@@ -110,6 +110,14 @@ app.on("ready", () => {
       ".txt": "text/plain; charset=utf-8",
       ".md": "text/plain; charset=utf-8",
       ".csv": "text/plain; charset=utf-8",
+      ".html": "text/html; charset=utf-8",
+      ".htm": "text/html; charset=utf-8",
+      ".js": "text/plain; charset=utf-8",
+      ".jsx": "text/plain; charset=utf-8",
+      ".ts": "text/plain; charset=utf-8",
+      ".tsx": "text/plain; charset=utf-8",
+      ".css": "text/plain; charset=utf-8",
+      ".json": "text/plain; charset=utf-8",
     }
     const mime = MIME[path.extname(abs).toLowerCase()]
     const upstream = await net.fetch(pathToFileURL(abs).toString())
