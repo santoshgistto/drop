@@ -343,7 +343,7 @@ export const useBoard = create<BoardState>()(
                 ? { ...base, type: "note", data: { markdown: content?.[sc.id] ?? "" } }
                 : { ...base, type: "file", data: sc.data as Extract<Card, { type: "file" }>["data"] }
         set((s) => ({ cards: [...s.cards, card] }))
-        if (card.type === "file" && (card.data.ext === "html" || card.data.ext === "htm")) {
+        if (card.type === "file" && ["html", "htm", "pdf"].includes(card.data.ext)) {
           void get().captureFilePreview(card.id)
         }
       }
@@ -468,7 +468,7 @@ export const useBoard = create<BoardState>()(
     if (!clips?.captureFile) return
     const card = get().cards.find((c) => c.id === cardId)
     if (!card || card.type !== "file") return
-    if (card.data.ext !== "html" && card.data.ext !== "htm") return
+    if (!["html", "htm", "pdf"].includes(card.data.ext)) return
     try {
       const preview = await clips.captureFile(card.data.vaultPath, cardId)
       if (!preview) return

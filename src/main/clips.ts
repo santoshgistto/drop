@@ -2,6 +2,11 @@ import { BrowserWindow, ipcMain } from "electron"
 import fs from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
+import os from "node:os"
+import { execFile } from "node:child_process"
+import { promisify } from "node:util"
+
+const execFileP = promisify(execFile)
 import { getConfiguredRoot } from "./vault"
 
 /**
@@ -153,24 +158,59 @@ export const registerClipsIpc = () => {
     })
   })
 
-  // Preview snapshot for an imported local HTML file — same pipeline, same
-  // output location (vault/clips/<cardId>.png), loaded via file://.
+  // Preview snapshot for an imported local file — html renders through the
+  // capture window (full pipeline, file://), pdf rasterizes natively via
+  // Quick Look (qlmanage) with sips as fallback: zero deps, no viewer
+  // chrome, deterministic. Same output location: vault/clips/<cardId>.png.
   // NOTE: unlike the FileViewer (which sandboxes local html with scripts
-  // OFF), the capture runs scripts for fidelity — contained by the capture
-  // window's hardening (sandbox, downloads cancelled, popups denied).
-  ipcMain.handle("clips:captureFile", (_e, vaultRelPath: string, cardId: string) => {
+  // OFF), the html capture runs scripts for fidelity — contained by the
+  // capture window's hardening (sandbox, downloads cancelled, popups denied).
+  ipcMain.handle("clips:captureFile", async (_e, vaultRelPath: string, cardId: string) => {
     if (!/^[\w-]+$/.test(cardId)) return null
     const root = getConfiguredRoot()
     if (!root || typeof vaultRelPath !== "string") return null
     const ext = path.extname(vaultRelPath).toLowerCase()
-    if (ext !== ".html" && ext !== ".htm") return null
     // containment: the path must resolve inside the vault
     const abs = path.resolve(root, vaultRelPath)
     if (!abs.startsWith(path.resolve(root) + path.sep)) return null
     if (!fs.existsSync(abs)) return null
-    return new Promise<string | null>((resolve) => {
-      queue.push({ url: pathToFileURL(abs).href, cardId, local: true, resolve })
-      void drain()
-    })
+
+    if (ext === ".html" || ext === ".htm") {
+      return new Promise<string | null>((resolve) => {
+        queue.push({ url: pathToFileURL(abs).href, cardId, local: true, resolve })
+        void drain()
+      })
+    }
+    if (ext === ".pdf") return pdfPreview(root, abs, cardId)
+    return null
   })
+}
+
+/** First page of a PDF -> vault/clips/<cardId>.png via macOS-native tools. */
+const pdfPreview = async (root: string, abs: string, cardId: string): Promise<string | null> => {
+  if (process.platform !== "darwin") return null
+  const rel = path.posix.join("vault", "clips", `${cardId}.png`)
+  const out = path.join(root, rel)
+  fs.mkdirSync(path.dirname(out), { recursive: true })
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duju-pdf-"))
+  try {
+    // Quick Look thumbnailer: fast, first page, no chrome.
+    await execFileP("qlmanage", ["-t", "-s", "1024", "-o", tmp, abs], { timeout: 15_000 })
+    const produced = fs.readdirSync(tmp).find((f) => f.endsWith(".png"))
+    if (produced) {
+      fs.copyFileSync(path.join(tmp, produced), out)
+      return rel
+    }
+    throw new Error("qlmanage produced nothing")
+  } catch {
+    try {
+      // Fallback: sips renders page 1 directly to png.
+      await execFileP("sips", ["-s", "format", "png", abs, "--out", out], { timeout: 15_000 })
+      return fs.existsSync(out) ? rel : null
+    } catch {
+      return null
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
 }

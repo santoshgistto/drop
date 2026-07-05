@@ -163,8 +163,8 @@ const importOne = (
   return {
     id,
     title,
-    // html gets a preview snapshot — arrive 2 rows tall so it's visible
-    grid: ext === ".html" || ext === ".htm" ? { ...grid, h: 2 } : grid,
+    // html + pdf get preview snapshots — arrive 2 rows tall so they're visible
+    grid: [".html", ".htm", ".pdf"].includes(ext) ? { ...grid, h: 2 } : grid,
     type: "file",
     data: {
       vaultPath: path.posix.join("vault", "files", path.basename(dest)),

@@ -392,10 +392,10 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
   const isCode = CODE_EXTS.includes(card.data.ext)
   const previewable = isPdf || isHtml || isCode
 
-  // html files imported before previews existed: backfill on first open,
-  // same lazy pattern as ClipViewer's auto-capture.
+  // html/pdf files imported before previews existed: backfill on first
+  // open, same lazy pattern as ClipViewer's auto-capture.
   useEffect(() => {
-    if (isHtml && !card.data.preview) void captureFilePreview(card.id)
+    if ((isHtml || isPdf) && !card.data.preview) void captureFilePreview(card.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card.id])
 
