@@ -52,6 +52,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 | `duju_create_note` | markdown note, supports `[[card-id\|Label]]` wikilinks |
 | `duju_create_prompt` | prompt card with tags |
 | `duju_import_file` | copy a local file into the vault as a card |
+| `duju_style_space` | restyle a space: background color, card gap, corner radius (cosmetic, reversible) |
 
 All creation tools take an optional `space` (label or id); placement on the
 grid is always duju's own occupancy scan.

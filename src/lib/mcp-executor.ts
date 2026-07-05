@@ -101,6 +101,11 @@ const ops: Record<string, (a: Args) => Promise<unknown> | unknown> = {
         label: sp.label,
         cardCount: s.cards.filter((c) => c.spaceId === sp.id).length,
         current: sp.id === s.spaceId,
+        style: {
+          bgColor: sp.bgColor ?? null, // null = app default
+          gap: sp.gap ?? 14,
+          cardRadius: sp.cardRadius ?? 12,
+        },
       })),
     }
   },
@@ -167,6 +172,37 @@ const ops: Record<string, (a: Args) => Promise<unknown> | unknown> = {
       .getState()
       .addCardTo(spaceId, "prompt", { value: content, title: str(a, "title") }, tags)
     return readCard(useBoard.getState().cards.find((c) => c.id === card.id)!)
+  },
+
+  style_space: (a) => {
+    const spaceId = resolveSpace(a)
+    const s = useBoard.getState()
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)))
+    let changed = false
+    if (typeof a.bgColor === "string") {
+      const v = a.bgColor.trim().toLowerCase() === "default" ? "" : a.bgColor.trim()
+      s.setSpaceBg(spaceId, v)
+      changed = true
+    }
+    if (typeof a.gap === "number") {
+      s.setSpaceGap(spaceId, clamp(a.gap, 0, 40))
+      changed = true
+    }
+    if (typeof a.cardRadius === "number") {
+      s.setSpaceCardRadius(spaceId, clamp(a.cardRadius, 0, 24))
+      changed = true
+    }
+    if (!changed)
+      throw new Error("Provide at least one of bgColor, gap, cardRadius.")
+    const after = useBoard.getState().spaces.find((sp) => sp.id === spaceId)!
+    return {
+      space: after.label,
+      style: {
+        bgColor: after.bgColor ?? null,
+        gap: after.gap ?? 14,
+        cardRadius: after.cardRadius ?? 12,
+      },
+    }
   },
 
   import_file: async (a) => {

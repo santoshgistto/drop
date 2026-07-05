@@ -169,6 +169,52 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
+    "duju_style_space",
+    {
+      title: "Style a duju space",
+      description:
+        "Change a space's visual design: background color, card spacing (gap), and card corner radius. Purely cosmetic and fully reversible — content and layout are untouched. Provide at least one property.",
+      inputSchema: {
+        space,
+        bgColor: z
+          .string()
+          .max(60)
+          .optional()
+          .describe(
+            'Any CSS color: "#0e1a12", "oklch(0.96 0.02 100)", "papayawhip". Pass "" or "default" to reset to the app background.',
+          ),
+        gap: z
+          .number()
+          .int()
+          .min(0)
+          .max(40)
+          .optional()
+          .describe("Card spacing in px, 0-40 (default 14)."),
+        cardRadius: z
+          .number()
+          .int()
+          .min(0)
+          .max(24)
+          .optional()
+          .describe("Card corner radius in px, 0-24 (default 12)."),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (args) => {
+      try {
+        return ok(await bridgeCall("style_space", args))
+      } catch (e) {
+        return fail(e)
+      }
+    },
+  )
+
+  server.registerTool(
     "duju_import_file",
     {
       title: "Import a file into duju",
