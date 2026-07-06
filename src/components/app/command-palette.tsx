@@ -1,10 +1,8 @@
 import { ArrowRight, Pencil, Settings, Zap } from "lucide-react"
 import { useEffect, useState } from "react"
-import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { domainOf, type Card, type CardType } from "@/lib/board/types"
+import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
-import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
+import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
 import {
   Command,
   CommandDialog,
@@ -15,16 +13,7 @@ import {
   CommandList,
 } from "@/components/ui/command"
 
-/** Extra tokens a card should match on besides its title. */
-const cardKeywords = (card: Card): string[] => {
-  const kw = [TYPE_LABEL[card.type]]
-  if (card.type === "url") kw.push(domainOf(card.data.url), card.data.url)
-  if (card.type === "file") kw.push(card.data.ext)
-  if (card.type === "prompt" && card.data.tags) kw.push(...card.data.tags)
-  return kw
-}
-
-const NEW_CARD_TYPES: CardType[] = ["note", "prompt", "url", "media"]
+const NEW_CARD_TYPES: CardType[] = ["note", "prompt", "media"]
 
 /**
  * Cmd+K jump-anywhere: every card across every space, spaces themselves,
@@ -33,12 +22,12 @@ const NEW_CARD_TYPES: CardType[] = ["note", "prompt", "url", "media"]
  */
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
-  const cards = useBoard((s) => s.cards)
   const spaces = useBoard((s) => s.spaces)
   const spaceId = useBoard((s) => s.spaceId)
   const setSpace = useBoard((s) => s.setSpace)
+  const addCardTo = useBoard((s) => s.addCardTo)
   const setFocused = useBoard((s) => s.setFocused)
-  const startDraft = useBoard((s) => s.startDraft)
+  const importFiles = useBoard((s) => s.importFiles)
   const toggleArrange = useBoard((s) => s.toggleArrange)
   const setSettingsOpen = useBoard((s) => s.setSettingsOpen)
   const setCaptureOpen = useBoard((s) => s.setCaptureOpen)
@@ -54,15 +43,6 @@ export function CommandPalette() {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
-  const spaceLabel = (id: string) => spaces.find((s) => s.id === id)?.label ?? ""
-
-  const jumpToCard = (card: Card) => {
-    setOpen(false)
-    setSpace(card.spaceId)
-    // Folders have no focused view — landing on their space is the jump.
-    if (card.type !== "folder") setFocused(card.id)
-  }
-
   return (
     <CommandDialog
       open={open}
@@ -76,39 +56,6 @@ export function CommandPalette() {
         <CommandInput placeholder="Jump to a card, space, or action…" />
       <CommandList>
         <CommandEmpty>Nothing matches — try fewer letters.</CommandEmpty>
-
-        <CommandGroup heading="Cards">
-          {cards.map((card) => {
-            const Icon = TYPE_ICON[card.type]
-            return (
-              <CommandItem
-                key={card.id}
-                value={card.id}
-                keywords={[card.title || "Untitled", ...cardKeywords(card)]}
-                onSelect={() => jumpToCard(card)}
-              >
-                <div
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-md border",
-                    TINT[card.type],
-                    EDGE[card.type],
-                  )}
-                >
-                  <Icon className="size-3.5 text-foreground" />
-                </div>
-                <span className="min-w-0 flex-1 truncate">
-                  {card.title || `Untitled ${TYPE_LABEL[card.type].toLowerCase()}`}
-                </span>
-                {card.type === "url" && (
-                  <span className="truncate text-[11px] text-muted-foreground">
-                    {domainOf(card.data.url)}
-                  </span>
-                )}
-                <Badge variant="secondary">{spaceLabel(card.spaceId)}</Badge>
-              </CommandItem>
-            )
-          })}
-        </CommandGroup>
 
         <CommandGroup heading="Spaces">
           {spaces.map((space) => (
@@ -150,9 +97,18 @@ export function CommandPalette() {
                 key={`new-${type}`}
                 value={`new-${type}`}
                 keywords={["new", "create", "add", TYPE_LABEL[type]]}
-                onSelect={() => {
+                onSelect={async () => {
                   setOpen(false)
-                  startDraft(type)
+                  if (type === "note" || type === "prompt") {
+                    const card = addCardTo(spaceId, type, { value: "", title: "" })
+                    setFocused(card.id)
+                  } else if (type === "media") {
+                    const api = window.electronAPI
+                    if (api?.dialogs) {
+                      const paths = await api.dialogs.selectImportPaths(type)
+                      if (paths.length) await importFiles(paths)
+                    }
+                  }
                 }}
               >
                 <Icon className="size-3.5 text-muted-foreground" />
