@@ -227,15 +227,15 @@ export function BentoBoard() {
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      className="relative min-h-[60svh] px-5"
+      className="relative min-h-[60vh] px-5"
       style={{ "--card-radius": `${cardRadius}px` } as React.CSSProperties}
     >
       {dropping && (
-        <div className="pointer-events-none absolute inset-2 z-30 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-primary/5 backdrop-blur-[1px]">
-          <FileDown className="size-5 text-primary" />
-          <p className="text-[13px] font-medium text-primary">Drop to add to {spaceLabel}</p>
-          <p className="text-[11px] text-primary/70">
-            Files and web images are copied into your vault · folders and links are referenced
+        <div className="pointer-events-none fixed inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-foreground/90 backdrop-blur-sm">
+          <FileDown className="size-6 text-background/80" />
+          <p className="text-[15px] font-semibold text-background">Drop to add to {spaceLabel}</p>
+          <p className="text-[12px] text-background/60">
+            Images and files are copied into your vault
           </p>
         </div>
       )}
