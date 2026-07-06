@@ -6,9 +6,7 @@ import {
   FolderOpen,
   Image as ImageIcon,
   Link2,
-  RectangleHorizontal,
   Sparkles,
-  Square,
   StickyNote,
   Trash2,
   ExternalLink,
@@ -28,7 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { domainOf, SIZE_PRESETS, type Card, type CardType } from "@/lib/board/types"
+import { domainOf, type Card, type CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EditableTitle, EditableAnnotation } from "./editable-text"
 import { NotePreview } from "./note-preview"
@@ -182,7 +180,6 @@ function CardToolbar({
   onCopy: () => void
 }) {
   const removeCard = useBoard((s) => s.removeCard)
-  const setCardSize = useBoard((s) => s.setCardSize)
   const revealCard = useBoard((s) => s.revealCard)
   const openUrlCard = useBoard((s) => s.openUrlCard)
   const captureClip = useBoard((s) => s.captureClip)
@@ -235,29 +232,6 @@ function CardToolbar({
           <TooltipContent>Reveal in Finder</TooltipContent>
         </Tooltip>
       )}
-      {SIZE_PRESETS.map((preset) => {
-        const isActive = card.grid.w === preset.w && card.grid.h === preset.h
-        return (
-          <Tooltip key={preset.label}>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant={isActive ? "secondary" : "ghost"}
-                  size="icon-xs"
-                  onClick={() => setCardSize(card.id, preset.w, preset.h)}
-                />
-              }
-            >
-              {preset.label === "square" && <Square data-icon />}
-              {preset.label === "rectangle" && <RectangleHorizontal data-icon />}
-              {preset.label === "big" && <Square data-icon />}
-            </TooltipTrigger>
-            <TooltipContent>
-              {preset.label === "square" ? "Small" : preset.label === "rectangle" ? "Wide" : "Large"}
-            </TooltipContent>
-          </Tooltip>
-        )
-      })}
       <Tooltip>
         <TooltipTrigger
           render={<Button variant="ghost" size="icon-xs" onClick={() => setConfirmDelete(true)} />}
