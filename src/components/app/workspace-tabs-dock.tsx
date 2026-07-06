@@ -103,7 +103,7 @@ function PanelRow({
   )
 }
 
-const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "file", "media", "folder"]
+const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media", "folder"]
 
 export function WorkspaceTabsDock() {
   const spaces = useBoard((s) => s.spaces)

@@ -712,23 +712,24 @@ export function FocusedCard() {
   const spaceLabel = spaces.find((s) => s.id === card.spaceId)?.label
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-background">
+    <div className="fixed inset-0 z-40 flex flex-col bg-[#141416]">
       {/* Header */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-3">
+      <div className="flex shrink-0 items-center gap-2 border-b border-[#27272a] px-4 py-3">
         <Button
           variant="ghost"
           size="icon-sm"
+          className="text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"
           onClick={() => setFocused(null)}
         >
           <ArrowLeft className="size-4" />
         </Button>
-        <div className={cn("flex size-6.5 items-center justify-center rounded-lg border", TINT[card.type], EDGE[card.type])}>
-          <Icon className="size-3.5 text-foreground" />
+        <div className="flex size-6.5 items-center justify-center rounded-lg border border-[#3f3f46] bg-[#1e1e22]">
+          <Icon className="size-3.5 text-zinc-400" />
         </div>
-        <span className="truncate text-sm font-medium text-foreground">{card.title || (isNote ? "Untitled note" : "Untitled prompt")}</span>
-        <span className="text-xs text-muted-foreground">{spaceLabel}</span>
+        <span className="truncate text-sm font-medium text-zinc-200">{card.title || (isNote ? "Untitled note" : "Untitled prompt")}</span>
+        <span className="text-xs text-zinc-500">{spaceLabel}</span>
         {!isNote && (
-          <Badge variant="outline" className="h-4 rounded px-1.5 font-mono text-[9.5px] text-violet-700">
+          <Badge variant="outline" className="h-4 rounded border-violet-500/30 bg-violet-500/10 px-1.5 font-mono text-[9.5px] text-violet-400">
             {card.data.model}
           </Badge>
         )}
@@ -736,6 +737,7 @@ export function FocusedCard() {
         <Button
           variant="secondary"
           size="sm"
+          className="border-[#3f3f46] bg-[#27272a] text-zinc-300 hover:bg-[#3f3f46]"
           onClick={() => void navigator.clipboard?.writeText(body).catch(() => {})}
         >
           <Copy className="size-3.5" /> {isNote ? "Copy markdown" : "Copy"}
@@ -749,7 +751,7 @@ export function FocusedCard() {
             value={card.title}
             onChange={(e) => renameCard(card.id, e.target.value)}
             placeholder={isNote ? "Untitled note" : "Untitled prompt"}
-            className="mb-3.5 h-auto border-0 bg-transparent font-display text-[26px] font-bold text-foreground shadow-none focus-visible:ring-0 focus-visible:border-transparent"
+            className="mb-3.5 h-auto border-0 bg-transparent font-display text-[26px] font-bold text-zinc-100 shadow-none placeholder:text-zinc-600 focus-visible:ring-0 focus-visible:border-transparent"
           />
           {isNote ? (
             <NoteEditor
@@ -763,14 +765,14 @@ export function FocusedCard() {
               value={body}
               onChange={(e) => patchData(card.id, { body: e.target.value })}
               placeholder="Prompt body — use {variables} for fill-ins"
-              className="min-h-80 w-full flex-1 resize-none border-0 bg-transparent font-mono text-[13px] text-violet-950/80 shadow-none focus-visible:ring-0 focus-visible:border-transparent leading-relaxed"
+              className="min-h-80 w-full flex-1 resize-none border-0 bg-transparent font-mono text-[13px] text-violet-300/80 shadow-none placeholder:text-zinc-600 focus-visible:ring-0 focus-visible:border-transparent leading-relaxed"
             />
           )}
         </div>
       </div>
 
       {/* Footer */}
-      <div className="flex shrink-0 items-center gap-2.5 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+      <div className="flex shrink-0 items-center gap-2.5 border-t border-[#27272a] px-4 py-2 text-[11px] text-zinc-500">
         <span>
           {words} {words === 1 ? "word" : "words"}
         </span>
