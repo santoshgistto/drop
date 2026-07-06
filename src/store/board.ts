@@ -182,6 +182,14 @@ const buildCard = (
         grid: { ...grid, h: 2 },
         data: { meta: "PNG · 1920×1080", hue: Math.floor(Math.random() * 360) },
       }
+    case "title":
+      return {
+        ...base,
+        type,
+        title: payload.value || "Section",
+        grid: { ...grid, w: GRID_COLS, h: 1 },
+        data: { text: payload.value || "Section" },
+      }
   }
 }
 

@@ -102,9 +102,9 @@ export function BentoBoard() {
 
     const newPortals = new Map<string, HTMLDivElement>()
 
-    const allItems: { id: string; x: number; y: number; w: number; h: number; noInteract?: boolean }[] = []
+    const allItems: { id: string; x: number; y: number; w: number; h: number; noResize?: boolean }[] = []
     for (const c of visible) {
-      allItems.push({ id: c.id, ...c.grid })
+      allItems.push({ id: c.id, ...c.grid, noResize: c.type === "title" })
     }
 
     for (const item of allItems) {
@@ -128,8 +128,7 @@ export function BentoBoard() {
         h: item.h,
         minW: 2,
         minH: 1,
-        noMove: item.noInteract,
-        noResize: item.noInteract,
+        noResize: item.noResize,
       })
 
       newPortals.set(item.id, portalRoot)

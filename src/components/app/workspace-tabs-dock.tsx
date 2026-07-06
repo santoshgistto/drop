@@ -104,7 +104,7 @@ function PanelRow({
   )
 }
 
-const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media"]
+const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media", "title"]
 
 export function WorkspaceTabsDock() {
   const spaces = useBoard((s) => s.spaces)
@@ -200,6 +200,9 @@ export function WorkspaceTabsDock() {
                       if (paths.length) await importFiles(paths)
                       break
                     }
+                    case "title":
+                      addCardTo(spaceId, "title", { value: "Section" })
+                      break
                   }
                 }}
                 className="flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-3 text-center transition-colors hover:bg-muted text-muted-foreground"

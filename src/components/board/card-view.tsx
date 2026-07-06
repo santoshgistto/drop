@@ -6,6 +6,7 @@ import {
   Link2,
   Sparkles,
   StickyNote,
+  Type,
   Trash2,
   ExternalLink,
   FolderSearch,
@@ -47,6 +48,7 @@ export const TYPE_ICON: Record<CardType, ComponentType<{ className?: string }>> 
   prompt: Sparkles,
   file: FileText,
   media: ImageIcon,
+  title: Type,
 }
 
 export const TYPE_LABEL: Record<CardType, string> = {
@@ -55,6 +57,7 @@ export const TYPE_LABEL: Record<CardType, string> = {
   prompt: "Prompt",
   file: "File",
   media: "Media",
+  title: "Title",
 }
 
 export const TINT: Record<CardType, string> = {
@@ -63,6 +66,7 @@ export const TINT: Record<CardType, string> = {
   prompt: "bg-tint-prompt",
   file: "bg-tint-file",
   media: "bg-card",
+  title: "bg-transparent",
 }
 
 export const EDGE: Record<CardType, string> = {
@@ -71,6 +75,7 @@ export const EDGE: Record<CardType, string> = {
   prompt: "border-edge-prompt",
   file: "border-edge-file",
   media: "border-edge-media",
+  title: "border-transparent",
 }
 
 /** Placeholder media thumbnail — abstract shapes. */
@@ -278,6 +283,7 @@ export function CardView({ card }: { card: Card }) {
   const patchData = useBoard((s) => s.patchData)
   const setFocused = useBoard((s) => s.setFocused)
   const revealCard = useBoard((s) => s.revealCard)
+  const removeCard = useBoard((s) => s.removeCard)
 
   const openable = (card.type === "note" || card.type === "prompt") && !arrange
   const showTools = hover && !arrange
@@ -305,6 +311,42 @@ export function CardView({ card }: { card: Card }) {
       >
         <MediaThumb hue={card.data.hue} thumb={card.data.thumb} focusX={card.data.focusX} focusY={card.data.focusY} />
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
+      </div>
+    )
+  }
+
+  /* ─── Title card: full-width section heading, not resizable ─── */
+  if (card.type === "title") {
+    return (
+      <div
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        className={cn(
+          "relative flex h-full w-full items-center px-1",
+          arrange ? "cursor-grab" : "cursor-default",
+        )}
+      >
+        <EditableTitle
+          value={card.data.text}
+          onCommit={(v) => patchData(card.id, { text: v })}
+          className="font-display text-lg font-bold text-foreground"
+          clamp={1}
+        />
+        {showTools && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="no-drag absolute top-1 right-1 flex gap-0.5 rounded-lg border border-border/60 bg-background/90 p-0.5 shadow-sm backdrop-blur-md"
+          >
+            <Tooltip>
+              <TooltipTrigger
+                render={<Button variant="ghost" size="icon-xs" onClick={() => removeCard(card.id)} />}
+              >
+                <Trash2 data-icon className="text-destructive" />
+              </TooltipTrigger>
+              <TooltipContent>Delete</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
       </div>
     )
   }
