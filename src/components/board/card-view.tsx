@@ -25,6 +25,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { domainOf, type Card, type CardType } from "@/lib/board/types"
+
+/** Extract a video thumbnail URL for known providers. Returns null for non-video URLs. */
+function videoThumb(url: string): string | null {
+  const ytMatch = url.match(/(?:youtu\.be\/|[?&]v=)([a-zA-Z0-9_-]{11})/)
+  if (ytMatch) return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/)
+  if (vimeoMatch) return `https://vumbnail.com/${vimeoMatch[1]}.jpg`
+  return null
+}
 import { useBoard } from "@/store/board"
 import { EditableTitle, EditableAnnotation } from "./editable-text"
 import { NotePreview } from "./note-preview"
@@ -344,23 +353,37 @@ export function CardView({ card }: { card: Card }) {
           </div>
         </div>
 
-        {card.grid.h > 1 && (
-          <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1.5">
-            {card.data.clip ? (
-              <ClipPane card={card} onPan={(focus) => patchData(card.id, { clipFocus: focus })} suppressClickRef={suppressClickRef} />
-            ) : (
-              !card.data.note &&
-              card.data.description && (
-                <p className="line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground/80">
-                  {card.data.description}
-                </p>
-              )
-            )}
-            {(card.data.note || !card.data.clip) && (
-              <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
-            )}
-          </div>
-        )}
+        {card.grid.h > 1 && (() => {
+          const thumb = videoThumb(card.data.url)
+          return (
+            <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1.5">
+              {thumb ? (
+                <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg">
+                  <img src={thumb} alt="" draggable={false} className="h-full w-full object-cover" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="flex size-10 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm">
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 size-4">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              ) : card.data.clip ? (
+                <ClipPane card={card} onPan={(focus) => patchData(card.id, { clipFocus: focus })} suppressClickRef={suppressClickRef} />
+              ) : (
+                !card.data.note &&
+                card.data.description && (
+                  <p className="line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground/80">
+                    {card.data.description}
+                  </p>
+                )
+              )}
+              {!thumb && (card.data.note || !card.data.clip) && (
+                <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
+              )}
+            </div>
+          )
+        })()}
 
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>

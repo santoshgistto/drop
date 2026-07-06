@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, shell } from "electron"
+import { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, session, shell } from "electron"
 import { pathToFileURL } from "node:url"
 import path from "node:path"
 import fs from "node:fs"
@@ -29,6 +29,7 @@ const createWindow = () => {
       nodeIntegration: false,
       // Chromium's built-in PDF viewer (used by the file preview iframe)
       plugins: true,
+      webviewTag: true,
     },
   })
 
@@ -136,6 +137,19 @@ app.on("ready", () => {
     return new Response(upstream.body, { status: upstream.status, headers })
   })
   createWindow()
+
+  // YouTube/Vimeo embeds reject requests without a proper web origin.
+  // Rewrite the Origin + Referer headers so the embed iframe works in Electron.
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ["*://*.youtube.com/*", "*://*.ytimg.com/*", "*://*.vimeo.com/*", "*://*.vimeocdn.com/*"] },
+    (details, callback) => {
+      const url = new URL(details.url)
+      details.requestHeaders["Origin"] = url.origin
+      details.requestHeaders["Referer"] = url.origin + "/"
+      callback({ requestHeaders: details.requestHeaders })
+    },
+  )
+
   initUpdater(() => mainWindow)
   initMcpBridge(() => mainWindow)
   initMcp()

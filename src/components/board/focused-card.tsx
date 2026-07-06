@@ -17,6 +17,21 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { domainOf, GRID_ROW_HEIGHT } from "@/lib/board/types"
+
+const isPlayableUrl = (url: string) =>
+  /youtu\.?be|vimeo|soundcloud|dailymotion|twitch|streamable|wistia|mixcloud/i.test(url)
+
+/** Convert a video page URL to its embeddable iframe URL. */
+function toEmbedUrl(url: string): string {
+  // YouTube
+  const ytMatch = url.match(/(?:youtu\.be\/|[?&]v=)([a-zA-Z0-9_-]{11})/)
+  if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`
+  // Vimeo
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/)
+  if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+  // Fallback: return as-is
+  return url
+}
 import type { Card as CardType_Media } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EDGE, TINT, TYPE_ICON } from "./card-view"
@@ -460,6 +475,85 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
   )
 }
 
+/** Full-screen video player for YouTube, Vimeo, etc. */
+function VideoViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }) {
+  const setFocused = useBoard((s) => s.setFocused)
+  const openUrlCard = useBoard((s) => s.openUrlCard)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocused(null)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [setFocused])
+
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(card.data.url).catch(() => {})
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1200)
+  }
+
+  return (
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setFocused(null)
+      }}
+      className="fixed inset-0 z-40 flex flex-col bg-overlay-bg"
+    >
+      <div className="flex shrink-0 items-center gap-2 px-4 py-3">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-overlay-text hover:bg-overlay-btn"
+          onClick={() => setFocused(null)}
+          title="Close (Esc)"
+        >
+          <X data-icon />
+        </Button>
+        <span className="truncate text-[13px] font-medium text-overlay-text">{card.title}</span>
+        <span className="text-[11px] text-overlay-text-muted">{domainOf(card.data.url)}</span>
+        <div className="flex-1" />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-overlay-text hover:bg-overlay-btn"
+          onClick={() => openUrlCard(card.id)}
+          title="Open in browser"
+        >
+          <ExternalLink data-icon />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-overlay-text hover:bg-overlay-btn"
+          onClick={copyLink}
+          title="Copy link"
+        >
+          {copied ? <Check data-icon className="text-primary" /> : <Link2 data-icon />}
+        </Button>
+      </div>
+
+      <div
+        className="flex min-h-0 flex-1 items-center justify-center px-10 pb-10"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setFocused(null)
+        }}
+      >
+        <div className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-xl shadow-2xl bg-black">
+          <iframe
+            src={toEmbedUrl(card.data.url)}
+            className="absolute inset-0 h-full w-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowFullScreen
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Snapshot peek for url cards (Arc-style): static capture with timestamp,
  *  "won't refresh" label, and a floating action pill. Opening the live site
  *  is an explicit action here — never the default. */
@@ -706,7 +800,9 @@ export function FocusedCard() {
   if (!card) return null
   if (card.type === "media") return <MediaViewer card={card} />
   if (card.type === "file") return <FileViewer card={card} />
-  if (card.type === "url") return <ClipViewer card={card} />
+  if (card.type === "url") {
+    return isPlayableUrl(card.data.url) ? <VideoViewer card={card} /> : <ClipViewer card={card} />
+  }
   if (card.type !== "note" && card.type !== "prompt") return null
 
   const isNote = card.type === "note"

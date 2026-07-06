@@ -20,6 +20,7 @@
     "@fontsource-variable/inter": "^5.2.8",
     "@milkdown/crepe": "^7.21.2",
     "@milkdown/kit": "^7.21.2",
+    "@modelcontextprotocol/sdk": "^1.21.0",
     "@shadcn/react": "^0.2.0",
     "@tailwindcss/vite": "^4",
     "class-variance-authority": "^0.7.1",
@@ -35,6 +36,7 @@
     "react": "^19.2.6",
     "react-day-picker": "^10.0.1",
     "react-dom": "^19.2.6",
+    "react-player": "^3.4.0",
     "react-resizable-panels": "^4.12.1",
     "recharts": "3.8.0",
     "shadcn": "^4.13.0",
@@ -45,8 +47,7 @@
     "yaml": "^2.9.0",
     "zod": "^4.4.3",
     "zundo": "^2.3.0",
-    "zustand": "^5.0.14",
-    "@modelcontextprotocol/sdk": "^1.21.0"
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@electron-forge/cli": "^7.11.2",
@@ -55,6 +56,7 @@
     "@electron-forge/maker-zip": "^7.11.2",
     "@electron-forge/plugin-auto-unpack-natives": "^7.11.2",
     "@electron-forge/plugin-vite": "^7.11.2",
+    "@electron-forge/publisher-github": "^7.11.2",
     "@electron-forge/shared-types": "^7.11.2",
     "@eslint/js": "^10",
     "@resvg/resvg-js": "^2.6.2",
@@ -73,7 +75,6 @@
     "prettier-plugin-tailwindcss": "^0.8.0",
     "typescript": "~6",
     "typescript-eslint": "^8",
-    "vite": "^8",
-    "@electron-forge/publisher-github": "^7.11.2"
+    "vite": "^8"
   }
 }
