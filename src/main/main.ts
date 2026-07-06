@@ -29,7 +29,6 @@ const createWindow = () => {
       nodeIntegration: false,
       // Chromium's built-in PDF viewer (used by the file preview iframe)
       plugins: true,
-      webviewTag: true,
     },
   })
 
