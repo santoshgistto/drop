@@ -14,12 +14,9 @@ import {
   ExternalLink,
   FolderSearch,
   RefreshCw,
-  Eye,
-  ArrowUpRight,
-  Maximize2,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import type { ComponentType, ReactNode } from "react"
+import type { ComponentType } from "react"
 import { cn } from "@/lib/utils"
 import {
   AlertDialog,
@@ -198,7 +195,7 @@ function CardToolbar({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="no-drag absolute right-2 bottom-2 z-20 flex gap-0.5 rounded-xl border border-border/60 bg-background/95 p-0.5 shadow-lg backdrop-blur-md"
+      className="no-drag absolute top-1.5 right-1.5 z-20 flex gap-0.5 rounded-lg border border-border/60 bg-background/90 p-0.5 shadow-sm backdrop-blur-md"
     >
       {copyValue && (
         <Tooltip>
@@ -297,29 +294,6 @@ function CardToolbar({
   )
 }
 
-function TypePill({ card }: { card: Card }) {
-  const Icon = TYPE_ICON[card.type]
-  return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground", TINT[card.type], EDGE[card.type])}>
-      <Icon className="size-3" />
-      {TYPE_LABEL[card.type]}
-    </span>
-  )
-}
-
-function CardFooter({ children }: { children: ReactNode }) {
-  return <div className="mt-auto flex items-center gap-2 pt-2 text-[11px] text-muted-foreground">{children}</div>
-}
-
-function PrimaryHint({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-background/65 px-2 py-1 font-medium text-foreground/75">
-      {icon}
-      {children}
-    </span>
-  )
-}
-
 export function CardView({ card }: { card: Card }) {
   const [hover, setHover] = useState(false)
   const suppressClickRef = useRef(false)
@@ -350,18 +324,11 @@ export function CardView({ card }: { card: Card }) {
         onClick={() => !arrange && setFocused(card.id)}
         title={arrange ? undefined : "Click to preview"}
         className={cn(
-          "group relative h-full w-full overflow-hidden border border-border/45 bg-card shadow-sm transition-shadow rounded-[var(--card-radius,0.75rem)]",
+          "relative h-full w-full overflow-hidden rounded-[var(--card-radius,0.75rem)]",
           arrange ? "cursor-grab" : "cursor-zoom-in",
         )}
       >
         <MediaThumb hue={card.data.hue} thumb={card.data.thumb} focusX={card.data.focusX} focusY={card.data.focusY} />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end bg-gradient-to-t from-black/55 to-transparent p-3 opacity-0 transition-opacity group-hover:opacity-100">
-          <div className="min-w-0">
-            <p className="truncate text-[12px] font-medium text-white">{card.title}</p>
-            <p className="mt-0.5 text-[10px] text-white/70">Click to preview</p>
-          </div>
-        </div>
-
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>
     )
@@ -390,15 +357,14 @@ export function CardView({ card }: { card: Card }) {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="mb-1.5"><TypePill card={card} /></div>
           <EditableTitle
             value={card.title}
             onCommit={(v) => renameCard(card.id, v)}
-            className="text-[13px] font-semibold text-foreground"
+            className="text-[13px] font-medium text-foreground"
             clamp={1}
           />
           <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-            {card.data.itemCount} items · reveal in Finder
+            {card.data.itemCount} items
           </p>
         </div>
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
@@ -421,13 +387,13 @@ export function CardView({ card }: { card: Card }) {
         }}
         title={arrange ? undefined : "Click to preview snapshot"}
         className={cn(
-          "group relative flex h-full w-full flex-col border px-4 py-3.5 shadow-sm transition-shadow", "rounded-[var(--card-radius,0.75rem)]",
-          hover ? "border-edge-url shadow-md" : "border-border/45",
+          "relative flex h-full w-full flex-col border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
+          hover ? "border-border" : "border-border/50",
           "bg-card",
           arrange ? "cursor-grab" : "cursor-pointer",
         )}
       >
-        <div className="mb-2 flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5">
           {card.data.favicon ? (
             <img
               src={`duju://${card.data.favicon}`}
@@ -441,14 +407,10 @@ export function CardView({ card }: { card: Card }) {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center gap-1.5">
-              <TypePill card={card} />
-              <span className="truncate text-[10px] text-muted-foreground">{domainOf(card.data.url)}</span>
-            </div>
             <EditableTitle
               value={card.title}
               onCommit={(v) => renameCard(card.id, v)}
-              className="text-[13px] font-semibold text-foreground"
+              className="text-[13px] font-medium text-foreground"
               clamp={1}
             />
           </div>
@@ -491,13 +453,10 @@ export function CardView({ card }: { card: Card }) {
           openable ? "cursor-pointer" : arrange ? "cursor-grab" : "cursor-default",
         )}
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <TypePill card={card} />
-        </div>
         <EditableTitle
           value={card.title}
           onCommit={(v) => renameCard(card.id, v)}
-          className="text-[13px] font-semibold text-foreground"
+          className="text-[13px] font-medium text-foreground"
           clamp={1}
         />
 
@@ -506,11 +465,6 @@ export function CardView({ card }: { card: Card }) {
             <NotePreview markdown={card.data.markdown} />
           </div>
         )}
-
-        <CardFooter>
-          <PrimaryHint icon={<ArrowUpRight className="size-3" />}>Open note</PrimaryHint>
-          <span>Markdown</span>
-        </CardFooter>
 
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>
@@ -531,26 +485,21 @@ export function CardView({ card }: { card: Card }) {
           openable ? "cursor-pointer" : arrange ? "cursor-grab" : "cursor-default",
         )}
       >
-        <div className="mb-2 flex items-center gap-2">
-          <TypePill card={card} />
+        <div className="flex items-center gap-2">
+          <Sparkles className="size-3.5 text-violet-500" />
+          <EditableTitle
+            value={card.title}
+            onCommit={(v) => renameCard(card.id, v)}
+            className="text-[13px] font-medium text-foreground"
+            clamp={1}
+          />
         </div>
-        <EditableTitle
-          value={card.title}
-          onCommit={(v) => renameCard(card.id, v)}
-          className="text-[13px] font-semibold text-foreground"
-          clamp={1}
-        />
 
         {card.grid.h > 1 && (
           <p className="mt-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-background/50 px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
             {card.data.body}
           </p>
         )}
-
-        <CardFooter>
-          <PrimaryHint icon={<Copy className="size-3" />}>Copy prompt</PrimaryHint>
-          <span>Prompt text</span>
-        </CardFooter>
 
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>
@@ -578,19 +527,16 @@ export function CardView({ card }: { card: Card }) {
             <FileText className="size-3.5 text-muted-foreground" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center gap-1.5">
-              <TypePill card={card} />
-              <Badge variant="secondary" className="font-mono text-[9px] tracking-wide uppercase">
-                {card.data.ext}
-              </Badge>
-            </div>
             <EditableTitle
               value={card.title}
               onCommit={(v) => renameCard(card.id, v)}
-              className="text-[13px] font-semibold text-foreground"
+              className="text-[13px] font-medium text-foreground"
               clamp={1}
             />
           </div>
+          <Badge variant="secondary" className="font-mono text-[9px] tracking-wide uppercase">
+            {card.data.ext}
+          </Badge>
         </div>
         <div className="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 bg-card">
           <img
@@ -600,10 +546,6 @@ export function CardView({ card }: { card: Card }) {
             className="h-full w-full object-cover object-top"
           />
         </div>
-        <CardFooter>
-          <PrimaryHint icon={<Maximize2 className="size-3" />}>Preview file</PrimaryHint>
-          <span>{card.data.sizeLabel}</span>
-        </CardFooter>
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>
     )
@@ -627,14 +569,13 @@ export function CardView({ card }: { card: Card }) {
         <FileText className="size-[18px] text-muted-foreground" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="mb-1.5"><TypePill card={card} /></div>
         <EditableTitle
           value={card.title}
           onCommit={(v) => renameCard(card.id, v)}
-          className="text-[13px] font-semibold text-foreground"
+          className="text-[13px] font-medium text-foreground"
           clamp={1}
         />
-        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{card.data.sizeLabel} · click to preview</p>
+        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{card.data.sizeLabel}</p>
       </div>
       {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
     </div>
