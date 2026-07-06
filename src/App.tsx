@@ -1,4 +1,6 @@
-import { Search } from "lucide-react"
+import { Check, Pencil, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { useEffect } from "react"
 import { Spinner } from "@/components/ui/spinner"
 import { WorkspaceTabsDock } from "@/components/app/workspace-tabs-dock"
@@ -21,6 +23,7 @@ function Header() {
   const query = useBoard((s) => s.query)
   const setQuery = useBoard((s) => s.setQuery)
   const arrange = useBoard((s) => s.arrange)
+  const toggleArrange = useBoard((s) => s.toggleArrange)
   const count = useBoard((s) => s.cards.filter((c) => c.spaceId === s.spaceId).length)
 
   const label = spaces.find((s) => s.id === spaceId)?.label
@@ -39,7 +42,22 @@ function Header() {
         {arrange && " · drag to rearrange, pull the corner to resize"}
       </span>
       <div className="flex-1" />
-      <div className="relative w-52">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant={arrange ? "secondary" : "ghost"}
+              size="icon-sm"
+              className="app-no-drag"
+              onClick={toggleArrange}
+            />
+          }
+        >
+          {arrange ? <Check data-icon /> : <Pencil data-icon />}
+        </TooltipTrigger>
+        <TooltipContent>{arrange ? "Done" : "Arrange"}</TooltipContent>
+      </Tooltip>
+      <div className="relative w-52 app-no-drag">
         <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={query}

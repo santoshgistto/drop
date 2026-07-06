@@ -120,8 +120,6 @@ export function WorkspaceTabsDock() {
   const draftType = useBoard((s) => s.draftType)
   const startDraft = useBoard((s) => s.startDraft)
   const cancelDraft = useBoard((s) => s.cancelDraft)
-  const arrange = useBoard((s) => s.arrange)
-  const toggleArrange = useBoard((s) => s.toggleArrange)
   const setSpaceBg = useBoard((s) => s.setSpaceBg)
   const setSpaceGap = useBoard((s) => s.setSpaceGap)
   const setSpaceCardRadius = useBoard((s) => s.setSpaceCardRadius)
@@ -266,105 +264,88 @@ export function WorkspaceTabsDock() {
       label: "Settings",
       icon: <Settings2 className="size-4" />,
       content: (
-        <div className="flex w-[18rem] flex-col gap-3 p-1">
-          <div onPointerDown={(e) => e.stopPropagation()}>
-            <Button
-              variant={arrange ? "secondary" : "outline"}
-              size="sm"
-              className="w-full gap-1.5 rounded-lg"
-              onClick={toggleArrange}
-            >
-              {arrange ? <Check data-icon="inline-start" /> : <Pencil data-icon="inline-start" />}
-              {arrange ? "Done arranging" : "Arrange cards"}
-            </Button>
+        <div className="flex w-[18rem] flex-col gap-1.5 p-1">
+          <div className="flex items-center">
+            <span className="text-[11px] font-medium text-muted-foreground">Background</span>
+          </div>
+          <div className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {BG_PRESETS.map((preset) => {
+              const active = currentBg === preset.value
+              return (
+                <Tooltip key={preset.label}>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        onClick={() => setSpaceBg(spaceId, preset.value)}
+                        className={cn(
+                          "size-7 shrink-0 rounded-md border-[1.5px]",
+                          active ? "border-primary ring-1 ring-primary/30" : "border-border/40 hover:border-border",
+                          !preset.value && "bg-background",
+                        )}
+                        style={preset.value ? { backgroundColor: preset.value } : undefined}
+                      />
+                    }
+                  />
+                  <TooltipContent>{preset.label}</TooltipContent>
+                </Tooltip>
+              )
+            })}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <label className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded hover:ring-1 hover:ring-border">
+              <div
+                className="size-4 rounded-sm"
+                style={{ background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }}
+              />
+              <input
+                type="color"
+                value={currentBg || "#ffffff"}
+                onChange={(e) => setSpaceBg(spaceId, e.target.value)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              />
+            </label>
+            <Input
+              value={currentBg}
+              onChange={(e) => setSpaceBg(spaceId, e.target.value)}
+              placeholder="#hex"
+              className="h-6 flex-1 font-mono text-[10px]"
+            />
           </div>
           <Separator />
-          <div>
-            <div className="mb-2 text-xs font-medium text-muted-foreground">Background</div>
-            <div className="grid grid-cols-5 gap-1.5">
-              {BG_PRESETS.map((preset) => {
-                const active = currentBg === preset.value
-                return (
-                  <Tooltip key={preset.label}>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          onClick={() => setSpaceBg(spaceId, preset.value)}
-                          className={cn(
-                            "flex size-10 items-center justify-center rounded-lg border-2 transition-colors",
-                            active ? "border-primary" : "border-transparent hover:border-border",
-                          )}
-                        >
-                          <div
-                            className={cn(
-                              "size-7 rounded-md border border-border/40",
-                              !preset.value && "bg-background",
-                            )}
-                            style={preset.value ? { backgroundColor: preset.value } : undefined}
-                          />
-                        </button>
-                      }
-                    />
-                    <TooltipContent>{preset.label}</TooltipContent>
-                  </Tooltip>
-                )
-              })}
-            </div>
-            <div className="mt-2 flex items-center gap-2">
-              <label className="relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-transparent hover:border-border">
-                <div
-                  className="size-7 rounded-md border border-border/40"
-                  style={{ background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }}
-                />
-                <input
-                  type="color"
-                  value={currentBg || "#ffffff"}
-                  onChange={(e) => setSpaceBg(spaceId, e.target.value)}
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                />
-              </label>
-              <Input
-                value={currentBg}
-                onChange={(e) => setSpaceBg(spaceId, e.target.value)}
-                placeholder="#hex or name"
-                className="h-8 flex-1 font-mono text-xs"
+          <div className="flex gap-3">
+            <div className="flex-1">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">Spacing</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{currentGap}</span>
+              </div>
+              <RangeSlider
+                value={currentGap}
+                onValueChange={(v) => setSpaceGap(spaceId, v)}
+                min={0}
+                max={40}
+                step={2}
+                showTicks={false}
+                aria-label="Card spacing"
+                className="h-6 rounded-md"
               />
             </div>
-          </div>
-          <Separator />
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Card spacing</span>
-              <span className="font-mono text-[11px] text-muted-foreground">{currentGap}px</span>
+            <div className="flex-1">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">Radius</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{currentRadius}</span>
+              </div>
+              <RangeSlider
+                value={currentRadius}
+                onValueChange={(v) => setSpaceCardRadius(spaceId, v)}
+                min={0}
+                max={24}
+                step={2}
+                showTicks={false}
+                aria-label="Card radius"
+                className="h-6 rounded-md"
+              />
             </div>
-            <RangeSlider
-              value={currentGap}
-              onValueChange={(v) => setSpaceGap(spaceId, v)}
-              min={0}
-              max={40}
-              step={2}
-              showTicks={false}
-              aria-label="Card spacing"
-              className="h-8 rounded-lg"
-            />
-          </div>
-          <Separator />
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Card radius</span>
-              <span className="font-mono text-[11px] text-muted-foreground">{currentRadius}px</span>
-            </div>
-            <RangeSlider
-              value={currentRadius}
-              onValueChange={(v) => setSpaceCardRadius(spaceId, v)}
-              min={0}
-              max={24}
-              step={2}
-              showTicks={false}
-              aria-label="Card radius"
-              className="h-8 rounded-lg"
-            />
           </div>
         </div>
       ),
