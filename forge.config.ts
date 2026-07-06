@@ -27,7 +27,7 @@ const config: ForgeConfig = {
     name: "duju directory",
     executableName: "duju-directory",
     icon: "./assets/icon", // .icns / .ico appended per-platform
-    appBundleId: "directory.duju.app",
+    appBundleId: "sh.santosh.shoebox",
     appCategoryType: "public.app-category.productivity",
     ...(shouldSign
       ? {
@@ -57,51 +57,61 @@ const config: ForgeConfig = {
     new MakerSquirrel({}),
     new MakerDeb({}),
   ],
-  hooks: {
-    // Build duju-<version>-<arch>.dmg from the packaged .app using hdiutil
-    // (first-party, zero native deps) and append it to makeResults so the
-    // GitHub publisher uploads it alongside the ZIP.
-    postMake: async (_forgeConfig, makeResults) => {
-      for (const result of makeResults) {
-        if (result.platform !== "darwin") continue
+ hooks: {
+  // Build duju-<version>-<arch>.dmg from the packaged .app using hdiutil
+  // (first-party, zero native deps) and append it to makeResults so the
+  // GitHub publisher uploads it alongside the ZIP.
+  postMake: async (forgeConfig, makeResults) => {
+    const appName = (forgeConfig.packagerConfig.name as string) ?? "duju"
 
-        const version = result.packageJSON.version as string
-        const appDir = path.resolve(`out/duju-darwin-${result.arch}`)
-        const appPath = path.join(appDir, "duju.app")
-        if (!fs.existsSync(appPath)) {
-          console.warn(`postMake dmg: ${appPath} not found — skipping`)
-          continue
-        }
+    for (const result of makeResults) {
+      if (result.platform !== "darwin") continue
 
-        // Staging folder: the app + an /Applications symlink = the classic
-        // drag-to-install window, no DS_Store theming required.
-        const staging = path.join(appDir, "dmg-staging")
-        fs.rmSync(staging, { recursive: true, force: true })
-        fs.mkdirSync(staging, { recursive: true })
-        execFileSync("cp", ["-R", appPath, path.join(staging, "duju.app")])
-        fs.symlinkSync("/Applications", path.join(staging, "Applications"))
-
-        const dmgDir = path.resolve(`out/make/dmg/${result.arch}`)
-        fs.mkdirSync(dmgDir, { recursive: true })
-        const dmgPath = path.join(dmgDir, `duju-${version}-${result.arch}.dmg`)
-        fs.rmSync(dmgPath, { force: true })
-
-        execFileSync("hdiutil", [
-          "create",
-          "-volname", "duju directory",
-          "-srcfolder", staging,
-          "-ov",
-          "-format", "ULFO",
-          dmgPath,
-        ], { stdio: "inherit" })
-
-        fs.rmSync(staging, { recursive: true, force: true })
-        result.artifacts.push(dmgPath)
-        console.log(`postMake dmg: built ${dmgPath}`)
+      const version = result.packageJSON.version as string
+      const appDir = path.resolve(`out/${appName}-darwin-${result.arch}`)
+      const appPath = path.join(appDir, `${appName}.app`)
+      if (!fs.existsSync(appPath)) {
+        console.warn(`postMake dmg: ${appPath} not found — skipping`)
+        continue
       }
-      return makeResults
-    },
+
+      // Staging folder: app + /Applications symlink = drag-to-install window
+      const staging = path.join(appDir, "dmg-staging")
+      fs.rmSync(staging, { recursive: true, force: true })
+      fs.mkdirSync(staging, { recursive: true })
+      // ditto, not cp -R: preserves the .app's internal symlinks so the
+      // signature/notarization survive the copy
+      execFileSync("ditto", [appPath, path.join(staging, `${appName}.app`)])
+      fs.symlinkSync("/Applications", path.join(staging, "Applications"))
+
+      const dmgDir = path.resolve(`out/make/dmg/${result.arch}`)
+      fs.mkdirSync(dmgDir, { recursive: true })
+      const dmgPath = path.join(dmgDir, `duju-${version}-${result.arch}.dmg`)
+      fs.rmSync(dmgPath, { force: true })
+
+      execFileSync("hdiutil", [
+        "create",
+        "-volname", "duju directory",
+        "-srcfolder", staging,
+        "-ov",
+        "-format", "ULFO",
+        dmgPath,
+      ], { stdio: "inherit" })
+
+      fs.rmSync(staging, { recursive: true, force: true })
+
+      // Sign the DMG itself when signing is enabled (app inside is
+      // already signed + notarized by Forge at this point)
+      if (shouldSign) {
+        execFileSync("codesign", ["--sign", "Developer ID Application", dmgPath])
+      }
+
+      result.artifacts.push(dmgPath)
+      console.log(`postMake dmg: built ${dmgPath}`)
+    }
+    return makeResults
   },
+},
   publishers: [
     new PublisherGithub({
       repository: { owner: GITHUB_OWNER, name: RELEASES_REPO },
