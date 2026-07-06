@@ -32,6 +32,7 @@ import { domainOf, SIZE_PRESETS, type Card, type CardType } from "@/lib/board/ty
 import { useBoard } from "@/store/board"
 import { EditableTitle, EditableAnnotation } from "./editable-text"
 import { NotePreview } from "./note-preview"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 
@@ -58,7 +59,7 @@ export const TINT: Record<CardType, string> = {
   note: "bg-tint-note",
   prompt: "bg-tint-prompt",
   file: "bg-tint-file",
-  media: "bg-white dark:bg-card",
+  media: "bg-card",
   folder: "bg-tint-folder",
 }
 
@@ -199,7 +200,7 @@ function CardToolbar({
       {copyValue && (
         <Tooltip>
           <TooltipTrigger render={<Button variant="ghost" size="icon-xs" onClick={onCopy} />}>
-            {copied ? <Check className="size-3 text-green-600" /> : <Copy className="size-3" />}
+            {copied ? <Check data-icon className="text-primary" /> : <Copy data-icon />}
           </TooltipTrigger>
           <TooltipContent>{card.type === "prompt" ? "Copy prompt" : "Copy link"}</TooltipContent>
         </Tooltip>
@@ -209,7 +210,7 @@ function CardToolbar({
           <TooltipTrigger
             render={<Button variant="ghost" size="icon-xs" onClick={() => openUrlCard(card.id)} />}
           >
-            <ExternalLink className="size-3" />
+            <ExternalLink data-icon />
           </TooltipTrigger>
           <TooltipContent>Open in browser</TooltipContent>
         </Tooltip>
@@ -219,7 +220,7 @@ function CardToolbar({
           <TooltipTrigger
             render={<Button variant="ghost" size="icon-xs" onClick={() => void captureClip(card.id)} />}
           >
-            <RefreshCw className="size-3" />
+            <RefreshCw data-icon />
           </TooltipTrigger>
           <TooltipContent>{card.data.clip ? "Retake snapshot" : "Capture snapshot"}</TooltipContent>
         </Tooltip>
@@ -229,7 +230,7 @@ function CardToolbar({
           <TooltipTrigger
             render={<Button variant="ghost" size="icon-xs" onClick={() => revealCard(card.id)} />}
           >
-            <FolderSearch className="size-3" />
+            <FolderSearch data-icon />
           </TooltipTrigger>
           <TooltipContent>Reveal in Finder</TooltipContent>
         </Tooltip>
@@ -247,9 +248,9 @@ function CardToolbar({
                 />
               }
             >
-              {preset.label === "square" && <Square className="size-2.5" />}
-              {preset.label === "rectangle" && <RectangleHorizontal className="size-3" />}
-              {preset.label === "big" && <Square className="size-3.5" />}
+              {preset.label === "square" && <Square data-icon />}
+              {preset.label === "rectangle" && <RectangleHorizontal data-icon />}
+              {preset.label === "big" && <Square data-icon />}
             </TooltipTrigger>
             <TooltipContent>
               {preset.label === "square" ? "Small" : preset.label === "rectangle" ? "Wide" : "Large"}
@@ -261,7 +262,7 @@ function CardToolbar({
         <TooltipTrigger
           render={<Button variant="ghost" size="icon-xs" onClick={() => setConfirmDelete(true)} />}
         >
-          <Trash2 className="size-3 text-destructive" />
+          <Trash2 data-icon className="text-destructive" />
         </TooltipTrigger>
         <TooltipContent>Delete</TooltipContent>
       </Tooltip>
@@ -348,11 +349,11 @@ export function CardView({ card }: { card: Card }) {
           arrange ? "cursor-grab" : "cursor-pointer",
         )}
       >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/30">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-folder">
           {hover ? (
-            <FolderOpen className="size-[18px] text-amber-600" />
+            <FolderOpen className="size-[18px] text-muted-foreground" />
           ) : (
-            <Folder className="size-[18px] text-amber-600" />
+            <Folder className="size-[18px] text-muted-foreground" />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -533,11 +534,11 @@ export function CardView({ card }: { card: Card }) {
               clamp={1}
             />
           </div>
-          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
+          <Badge variant="secondary" className="font-mono text-[9px] tracking-wide uppercase">
             {card.data.ext}
-          </span>
+          </Badge>
         </div>
-        <div className="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 bg-white">
+        <div className="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 bg-card">
           <img
             src={`duju://${card.data.preview}?t=${card.data.previewTakenAt ?? ""}`}
             alt=""

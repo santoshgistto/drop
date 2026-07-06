@@ -31,6 +31,7 @@ import {
 import type { CardType } from "@/lib/board/types"
 import { BG_PRESETS } from "@/lib/board/types"
 import { TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import {
@@ -242,7 +243,7 @@ export function WorkspaceTabsDock() {
           <Separator className="my-1" />
           <div className="flex gap-2 px-2 pb-1">
             <Button variant="outline" className="flex-1 rounded-xl" onClick={openNewSpace}>
-              <Plus className="size-4" />
+              <Plus data-icon="inline-start" />
               New
             </Button>
             <Button
@@ -253,7 +254,7 @@ export function WorkspaceTabsDock() {
                 setManageOpen(true)
               }}
             >
-              <Pencil className="size-4" />
+              <Pencil data-icon="inline-start" />
               Manage
             </Button>
           </div>
@@ -273,7 +274,7 @@ export function WorkspaceTabsDock() {
               className="w-full gap-1.5 rounded-lg"
               onClick={toggleArrange}
             >
-              {arrange ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
+              {arrange ? <Check data-icon="inline-start" /> : <Pencil data-icon="inline-start" />}
               {arrange ? "Done arranging" : "Arrange cards"}
             </Button>
           </div>
@@ -443,9 +444,7 @@ export function WorkspaceTabsDock() {
                       </div>
                     </div>
                     {active ? (
-                      <span className="rounded-full bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary">
-                        Current
-                      </span>
+                      <Badge variant="secondary">Current</Badge>
                     ) : null}
                   </button>
                   <Button
@@ -459,7 +458,7 @@ export function WorkspaceTabsDock() {
                     }}
                     aria-label={`Rename ${space.label}`}
                   >
-                    <Pencil className="size-4" />
+                    <Pencil data-icon />
                   </Button>
                   <Button
                     variant="ghost"
@@ -472,7 +471,7 @@ export function WorkspaceTabsDock() {
                     }}
                     aria-label={`Delete ${space.label}`}
                   >
-                    <Trash2 className="size-4" />
+                    <Trash2 data-icon />
                   </Button>
                 </div>
               )
@@ -480,7 +479,7 @@ export function WorkspaceTabsDock() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={openNewSpace}>
-              <Plus className="size-4" />
+              <Plus data-icon="inline-start" />
               New space
             </Button>
             <Button onClick={() => setManageOpen(false)}>Done</Button>

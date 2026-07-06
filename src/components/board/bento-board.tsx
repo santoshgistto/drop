@@ -6,6 +6,7 @@ import "gridstack/dist/gridstack.min.css"
 import { GRID_COLS, GRID_MARGIN, GRID_ROW_HEIGHT } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { cn } from "@/lib/utils"
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty"
 import { CardView } from "./card-view"
 import { DraftCard } from "./draft-card"
 
@@ -251,13 +252,17 @@ export function BentoBoard() {
         </div>
       )}
       {!hasContent && (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border/60 px-5 py-16">
-          <LayoutGrid className="size-4 text-muted-foreground/60" />
-          <p className="text-[13px] font-medium text-muted-foreground">Nothing here yet</p>
-          <p className="text-[11px] text-muted-foreground/60">
-            Add from the dock below, or paste anything.
-          </p>
-        </div>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <LayoutGrid />
+            </EmptyMedia>
+            <EmptyTitle>Nothing here yet</EmptyTitle>
+            <EmptyDescription>
+              Add from the dock below, or paste anything.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
       <div ref={elRef} className="grid-stack" style={{ display: hasContent ? undefined : "none" }} />
       {portals}

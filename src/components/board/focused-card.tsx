@@ -134,19 +134,20 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) setFocused(null)
       }}
-      className="fixed inset-0 z-40 flex flex-col bg-black/92 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex flex-col bg-overlay-bg backdrop-blur-sm"
     >
       <div className="flex shrink-0 items-center gap-2 px-4 py-3">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-overlay-text hover:bg-overlay-btn"
           onClick={() => setFocused(null)}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/80 hover:bg-white/10"
           title="Close (Esc)"
         >
           <X className="size-4" />
-        </button>
-        <span className="truncate text-[13px] font-medium text-white/90">{card.title}</span>
-        <span className="text-[11px] text-white/50">{card.data.meta}</span>
+        </Button>
+        <span className="truncate text-[13px] font-medium text-overlay-text">{card.title}</span>
+        <span className="text-[11px] text-overlay-text-muted">{card.data.meta}</span>
         <div className="flex-1" />
         {siblings.length > 1 && (
           <span className="text-[11px] tabular-nums text-white/50">
@@ -270,7 +271,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
                 title="Apply framing"
                 className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
               >
-                <Check className="size-4 text-green-400" />
+                <Check className="size-4 text-primary" />
               </button>
               <button
                 type="button"
@@ -404,27 +405,29 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) setFocused(null)
       }}
-      className="fixed inset-0 z-40 flex flex-col bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex flex-col bg-overlay-bg backdrop-blur-sm"
     >
       <div className="flex shrink-0 items-center gap-2 px-4 py-3">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-overlay-text hover:bg-overlay-btn"
           onClick={() => setFocused(null)}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-white/80 hover:bg-white/10"
           title="Close (Esc)"
         >
           <X className="size-4" />
-        </button>
-        <span className="truncate text-[13px] font-medium text-white/90">{card.title}</span>
-        <span className="text-[11px] text-white/50">{card.data.sizeLabel}</span>
+        </Button>
+        <span className="truncate text-[13px] font-medium text-overlay-text">{card.title}</span>
+        <span className="text-[11px] text-overlay-text-muted">{card.data.sizeLabel}</span>
         <div className="flex-1" />
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-overlay-text hover:bg-overlay-btn"
           onClick={() => revealCard(card.id)}
-          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-medium text-white/80 hover:bg-white/10"
         >
           <FolderSearch className="size-3.5" /> Reveal in Finder
-        </button>
+        </Button>
       </div>
 
       {previewable ? (
@@ -527,14 +530,15 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
     >
       {/* mono header: timestamp left, source url right */}
       <div className="flex shrink-0 items-center gap-3 px-6 py-4 font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="size-6 hover:bg-foreground/5"
           onClick={() => setFocused(null)}
-          className="flex size-6 cursor-pointer items-center justify-center rounded-md hover:bg-foreground/5"
           title="Close (Esc)"
         >
           <X className="size-4 text-foreground" />
-        </button>
+        </Button>
         <span className="truncate">
           {capturing ? "Capturing…" : stamp ? `${stamp} · Won't refresh` : "Snapshot"}
         </span>
@@ -668,7 +672,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
             title="Copy link"
             className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15"
           >
-            {copied ? <Check className="size-4 text-green-400" /> : <Link2 className="size-4" />}
+            {copied ? <Check className="size-4 text-primary" /> : <Link2 className="size-4" />}
           </button>
         </div>
       </div>
@@ -712,24 +716,24 @@ export function FocusedCard() {
   const spaceLabel = spaces.find((s) => s.id === card.spaceId)?.label
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#141416]">
+    <div className="fixed inset-0 z-40 flex flex-col bg-editor-bg">
       {/* Header */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-[#27272a] px-4 py-3">
+      <div className="flex shrink-0 items-center gap-2 border-b border-editor-border-subtle px-4 py-3">
         <Button
           variant="ghost"
           size="icon-sm"
-          className="text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800"
+          className="text-editor-text-muted hover:text-editor-text hover:bg-editor-surface-low"
           onClick={() => setFocused(null)}
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft data-icon />
         </Button>
-        <div className="flex size-6.5 items-center justify-center rounded-lg border border-[#3f3f46] bg-[#1e1e22]">
-          <Icon className="size-3.5 text-zinc-400" />
+        <div className="flex size-6.5 items-center justify-center rounded-lg border border-editor-border bg-editor-surface">
+          <Icon className="size-3.5 text-editor-text-muted" />
         </div>
-        <span className="truncate text-sm font-medium text-zinc-200">{card.title || (isNote ? "Untitled note" : "Untitled prompt")}</span>
-        <span className="text-xs text-zinc-500">{spaceLabel}</span>
+        <span className="truncate text-sm font-medium text-editor-text">{card.title || (isNote ? "Untitled note" : "Untitled prompt")}</span>
+        <span className="text-xs text-editor-text-faint">{spaceLabel}</span>
         {!isNote && (
-          <Badge variant="outline" className="h-4 rounded border-violet-500/30 bg-violet-500/10 px-1.5 font-mono text-[9.5px] text-violet-400">
+          <Badge variant="outline" className="h-4 rounded border-editor-accent/30 bg-editor-accent/10 px-1.5 font-mono text-[9.5px] text-editor-accent">
             {card.data.model}
           </Badge>
         )}
@@ -737,10 +741,10 @@ export function FocusedCard() {
         <Button
           variant="secondary"
           size="sm"
-          className="border-[#3f3f46] bg-[#27272a] text-zinc-300 hover:bg-[#3f3f46]"
+          className="border-editor-border bg-editor-surface-low text-editor-text hover:bg-editor-border"
           onClick={() => void navigator.clipboard?.writeText(body).catch(() => {})}
         >
-          <Copy className="size-3.5" /> {isNote ? "Copy markdown" : "Copy"}
+          <Copy data-icon="inline-start" /> {isNote ? "Copy markdown" : "Copy"}
         </Button>
       </div>
 
@@ -751,7 +755,7 @@ export function FocusedCard() {
             value={card.title}
             onChange={(e) => renameCard(card.id, e.target.value)}
             placeholder={isNote ? "Untitled note" : "Untitled prompt"}
-            className="mb-3.5 h-auto border-0 bg-transparent font-display text-[26px] font-bold text-zinc-100 shadow-none placeholder:text-zinc-600 focus-visible:ring-0 focus-visible:border-transparent"
+            className="mb-3.5 h-auto border-0 bg-transparent font-display text-[26px] font-bold text-editor-text shadow-none placeholder:text-editor-text-faint focus-visible:ring-0 focus-visible:border-transparent"
           />
           {isNote ? (
             <NoteEditor
@@ -765,14 +769,14 @@ export function FocusedCard() {
               value={body}
               onChange={(e) => patchData(card.id, { body: e.target.value })}
               placeholder="Prompt body — use {variables} for fill-ins"
-              className="min-h-80 w-full flex-1 resize-none border-0 bg-transparent font-mono text-[13px] text-violet-300/80 shadow-none placeholder:text-zinc-600 focus-visible:ring-0 focus-visible:border-transparent leading-relaxed"
+              className="min-h-80 w-full flex-1 resize-none border-0 bg-transparent font-mono text-[13px] text-editor-accent-soft shadow-none placeholder:text-editor-text-faint focus-visible:ring-0 focus-visible:border-transparent leading-relaxed"
             />
           )}
         </div>
       </div>
 
       {/* Footer */}
-      <div className="flex shrink-0 items-center gap-2.5 border-t border-[#27272a] px-4 py-2 text-[11px] text-zinc-500">
+      <div className="flex shrink-0 items-center gap-2.5 border-t border-editor-border-subtle px-4 py-2 text-[11px] text-editor-text-faint">
         <span>
           {words} {words === 1 ? "word" : "words"}
         </span>

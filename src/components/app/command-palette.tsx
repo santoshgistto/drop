@@ -1,6 +1,7 @@
 import { ArrowRight, Pencil, Settings, Zap } from "lucide-react"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
 import { domainOf, type Card, type CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EDGE, TINT, TYPE_ICON, TYPE_LABEL } from "@/components/board/card-view"
@@ -103,9 +104,7 @@ export function CommandPalette() {
                     {domainOf(card.data.url)}
                   </span>
                 )}
-                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                  {spaceLabel(card.spaceId)}
-                </span>
+                <Badge variant="secondary">{spaceLabel(card.spaceId)}</Badge>
               </CommandItem>
             )
           })}

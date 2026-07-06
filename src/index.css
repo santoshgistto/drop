@@ -32,6 +32,24 @@
     --color-edge-media: var(--duju-edge-media);
     --color-tint-folder: var(--duju-tint-folder);
     --color-edge-folder: var(--duju-edge-folder);
+
+    /* Dark editor chrome (focused note/prompt view) */
+    --color-editor-bg: var(--duju-editor-bg);
+    --color-editor-surface: var(--duju-editor-surface);
+    --color-editor-surface-low: var(--duju-editor-surface-low);
+    --color-editor-border: var(--duju-editor-border);
+    --color-editor-border-subtle: var(--duju-editor-border-subtle);
+    --color-editor-text: var(--duju-editor-text);
+    --color-editor-text-muted: var(--duju-editor-text-muted);
+    --color-editor-text-faint: var(--duju-editor-text-faint);
+    --color-editor-accent: var(--duju-editor-accent);
+    --color-editor-accent-soft: var(--duju-editor-accent-soft);
+
+    /* Overlay chrome (media/file/clip viewers) */
+    --color-overlay-bg: var(--duju-overlay-bg);
+    --color-overlay-text: var(--duju-overlay-text);
+    --color-overlay-text-muted: var(--duju-overlay-text-muted);
+    --color-overlay-btn: var(--duju-overlay-btn);
 }
 
 /* Gridstack overrides */
@@ -123,6 +141,22 @@
     --duju-edge-media: #C3D9C9;
     --duju-tint-folder: #FDF0E2;
     --duju-edge-folder: #EFCFA4;
+
+    --duju-editor-bg: #141416;
+    --duju-editor-surface: #1e1e22;
+    --duju-editor-surface-low: #27272a;
+    --duju-editor-border: #3f3f46;
+    --duju-editor-border-subtle: #27272a;
+    --duju-editor-text: #e4e4e7;
+    --duju-editor-text-muted: #a1a1aa;
+    --duju-editor-text-faint: #71717a;
+    --duju-editor-accent: #a78bfa;
+    --duju-editor-accent-soft: #c4b5fd;
+
+    --duju-overlay-bg: rgba(0,0,0,0.92);
+    --duju-overlay-text: rgba(255,255,255,0.9);
+    --duju-overlay-text-muted: rgba(255,255,255,0.5);
+    --duju-overlay-btn: rgba(255,255,255,0.1);
 
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
