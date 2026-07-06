@@ -67,7 +67,6 @@ interface BoardState {
   query: string
   arrange: boolean
   showGrid: boolean
-  draftType: CardType | null
   focusedId: string | null
   hydrated: boolean
   /** Electron only: no vault location chosen yet — show the setup screen. */
@@ -123,9 +122,6 @@ interface BoardState {
   setPulseId: (id: string | null) => void
   showToast: (msg: string) => void
 
-  startDraft: (type: CardType) => void
-  cancelDraft: () => void
-  commitDraft: (payload: DraftPayload) => void
   /** MCP entry point: create a card in a specific space (not necessarily the
    *  open one), reusing the exact click-path logic. Returns the card. */
   addCardTo: (spaceId: string, type: CardType, payload: DraftPayload, tags?: string[]) => Card
@@ -186,13 +182,6 @@ const buildCard = (
         grid: { ...grid, h: 2 },
         data: { meta: "PNG · 1920×1080", hue: Math.floor(Math.random() * 360) },
       }
-    case "folder":
-      return {
-        ...base,
-        type,
-        title: "Dropped folder",
-        data: { folderPath: "~/Projects/inbox", itemCount: 17 },
-      }
   }
 }
 
@@ -209,7 +198,6 @@ export const useBoard = create<BoardState>()(
   setCellWidth: (px) => {
     if (px > 40 && Math.abs(px - get().cellWidth) > 2) set({ cellWidth: px })
   },
-  draftType: null,
   focusedId: null,
   hydrated: false,
   needsVaultSetup: false,
@@ -335,13 +323,11 @@ export const useBoard = create<BoardState>()(
         const pos = findNextPosition(get().cards, spaceId, dims.w, dims.h)
         const base = { id: sc.id, spaceId, title: sc.title, grid: { ...dims, ...pos } }
         const card: Card =
-          sc.type === "folder"
-            ? { ...base, type: "folder", data: sc.data }
-            : sc.type === "media"
-              ? { ...base, type: "media", data: sc.data }
-              : sc.type === "note"
-                ? { ...base, type: "note", data: { markdown: content?.[sc.id] ?? "" } }
-                : { ...base, type: "file", data: sc.data as Extract<Card, { type: "file" }>["data"] }
+          sc.type === "media"
+            ? { ...base, type: "media", data: sc.data }
+            : sc.type === "note"
+              ? { ...base, type: "note", data: { markdown: content?.[sc.id] ?? "" } }
+              : { ...base, type: "file", data: sc.data as Extract<Card, { type: "file" }>["data"] }
         set((s) => ({ cards: [...s.cards, card] }))
         if (card.type === "file" && ["html", "htm", "pdf"].includes(card.data.ext)) {
           void get().captureFilePreview(card.id)
@@ -489,11 +475,9 @@ export const useBoard = create<BoardState>()(
     const card = get().cards.find((c) => c.id === id)
     if (!card) return
     const target =
-      card.type === "folder"
-        ? card.data.folderPath
-        : card.type === "file" || card.type === "media"
-          ? card.data.vaultPath
-          : undefined
+      card.type === "file" || card.type === "media"
+        ? card.data.vaultPath
+        : undefined
     if (!target) return
     const shell = window.electronAPI?.shell
     if (!shell) {
@@ -513,15 +497,14 @@ export const useBoard = create<BoardState>()(
     else window.open(card.data.url, "_blank", "noopener")
   },
 
-  setSpace: (id) => set({ spaceId: id, query: "", draftType: null, focusedId: null }),
+  setSpace: (id) => set({ spaceId: id, query: "", focusedId: null }),
   addSpace: (label, icon) => {
     const id = `space_${Date.now().toString(36)}`
     set((s) => ({
       spaces: [...s.spaces, { id, label, icon: icon ?? Folder }],
       spaceId: id,
       query: "",
-      draftType: null,
-      focusedId: null,
+          focusedId: null,
     }))
   },
   renameSpace: (id, label) =>
@@ -546,25 +529,22 @@ export const useBoard = create<BoardState>()(
       const spaces = s.spaces.filter((sp) => sp.id !== id)
       const cards = s.cards.filter((c) => c.spaceId !== id)
       const spaceId = s.spaceId === id ? spaces[0].id : s.spaceId
-      return { spaces, cards, spaceId, query: "", draftType: null, focusedId: null }
+      return { spaces, cards, spaceId, query: "", focusedId: null }
     }),
   setQuery: (query) => set({ query }),
-  toggleArrange: () => set((s) => ({ arrange: !s.arrange, draftType: null })),
+  toggleArrange: () => set((s) => ({ arrange: !s.arrange })),
   toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
   setFocused: (focusedId) => set({ focusedId }),
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   captureOpen: false,
-  setCaptureOpen: (captureOpen) => set({ captureOpen, draftType: null }),
+  setCaptureOpen: (captureOpen) => set({ captureOpen }),
   pulseId: null,
   setPulseId: (pulseId) => set({ pulseId }),
 
   showToast: (msg) => {
     toast.success(msg, { duration: 1600 })
   },
-
-  startDraft: (type) => set({ draftType: type, arrange: false }),
-  cancelDraft: () => set({ draftType: null }),
 
   addCardTo: (spaceId, type, payload, tags) => {
     const { cards } = get()
@@ -578,21 +558,6 @@ export const useBoard = create<BoardState>()(
       void get().captureClip(card.id)
     }
     return card
-  },
-
-  commitDraft: (payload) => {
-    const { draftType, spaceId, cards, spaces, showToast } = get()
-    if (!draftType) return
-    const defaultH = draftType === "prompt" || draftType === "media" ? 2 : 1
-    const pos = findNextPosition(cards, spaceId, 2, defaultH)
-    const card = buildCard(draftType, spaceId, payload, { ...pos, w: 2, h: defaultH })
-    set((s) => ({ cards: [...s.cards, card], draftType: null }))
-    const label = spaces.find((sp) => sp.id === spaceId)?.label
-    showToast(`${card.type === "url" ? "Link" : card.type[0].toUpperCase() + card.type.slice(1)} saved to ${label}`)
-    if (card.type === "url") {
-      void get().fetchUrlMeta(card.id)
-      void get().captureClip(card.id)
-    }
   },
 
   addCaptured: (text) => {

@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 
-export type CardType = "url" | "note" | "prompt" | "file" | "media" | "folder"
+export type CardType = "url" | "note" | "prompt" | "file" | "media"
 
 export interface GridPos {
   x: number
@@ -55,11 +55,6 @@ export interface MediaData {
   focusX?: number
   focusY?: number
 }
-export interface FolderData {
-  folderPath: string
-  itemCount: number
-}
-
 interface CardBase {
   id: string
   spaceId: string
@@ -74,7 +69,6 @@ export type Card = CardBase &
     | { type: "prompt"; data: PromptData }
     | { type: "file"; data: FileData }
     | { type: "media"; data: MediaData }
-    | { type: "folder"; data: FolderData }
   )
 
 export interface Space {

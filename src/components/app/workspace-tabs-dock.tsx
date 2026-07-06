@@ -104,7 +104,7 @@ function PanelRow({
   )
 }
 
-const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media", "folder"]
+const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media"]
 
 export function WorkspaceTabsDock() {
   const spaces = useBoard((s) => s.spaces)
@@ -117,9 +117,9 @@ export function WorkspaceTabsDock() {
   const vaultPath = useBoard((s) => s.vaultPath)
   const vaultName = useBoard((s) => s.vaultName)
   const renameVault = useBoard((s) => s.renameVault)
-  const draftType = useBoard((s) => s.draftType)
-  const startDraft = useBoard((s) => s.startDraft)
-  const cancelDraft = useBoard((s) => s.cancelDraft)
+  const addCardTo = useBoard((s) => s.addCardTo)
+  const setFocused = useBoard((s) => s.setFocused)
+  const importFiles = useBoard((s) => s.importFiles)
   const setSpaceBg = useBoard((s) => s.setSpaceBg)
   const setSpaceGap = useBoard((s) => s.setSpaceGap)
   const setSpaceCardRadius = useBoard((s) => s.setSpaceCardRadius)
@@ -134,6 +134,8 @@ export function WorkspaceTabsDock() {
   const [newSpaceIcon, setNewSpaceIcon] = useState<LucideIcon>(Folder)
   const [renameVaultOpen, setRenameVaultOpen] = useState(false)
   const [draftVaultName, setDraftVaultName] = useState("")
+  const [urlDialogOpen, setUrlDialogOpen] = useState(false)
+  const [draftUrl, setDraftUrl] = useState("")
 
   const counts = useMemo(() => {
     const map: Record<string, number> = {}
@@ -164,29 +166,43 @@ export function WorkspaceTabsDock() {
   const items: ExpandableTabsItem[] = [
     {
       id: "capture",
-      label: draftType ? `New ${TYPE_LABEL[draftType].toLowerCase()}` : "Add",
+      label: "Add",
       icon: <Plus className="size-4" />,
       content: (
         <div className="grid w-[18rem] grid-cols-3 gap-2 p-1">
           {CAPTURE_TYPES.map((t) => {
             const Icon = TYPE_ICON[t]
-            const active = draftType === t
             return (
               <button
                 key={t}
                 type="button"
-                onClick={() => {
-                  if (draftType === t) {
-                    cancelDraft()
-                  } else {
-                    startDraft(t)
-                  }
+                onClick={async () => {
                   setActiveTab(null)
+                  switch (t) {
+                    case "url":
+                      setDraftUrl("")
+                      setUrlDialogOpen(true)
+                      break
+                    case "note": {
+                      const card = addCardTo(spaceId, "note", { value: "" })
+                      setFocused(card.id)
+                      break
+                    }
+                    case "prompt": {
+                      const card = addCardTo(spaceId, "prompt", { value: "", title: "" })
+                      setFocused(card.id)
+                      break
+                    }
+                    case "media": {
+                      const api = window.electronAPI
+                      if (!api?.dialogs) break
+                      const paths = await api.dialogs.selectImportPaths(t)
+                      if (paths.length) await importFiles(paths)
+                      break
+                    }
+                  }
                 }}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-3 text-center transition-colors",
-                  active ? "border-primary/20 bg-primary/10 text-foreground" : "hover:bg-muted text-muted-foreground",
-                )}
+                className="flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-3 text-center transition-colors hover:bg-muted text-muted-foreground"
               >
                 <Icon className="size-6" />
                 <span className="text-xs font-medium">{TYPE_LABEL[t]}</span>
@@ -612,6 +628,41 @@ export function WorkspaceTabsDock() {
               }}
             >
               Rename
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={urlDialogOpen} onOpenChange={setUrlDialogOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Add link</DialogTitle>
+            <DialogDescription>Paste a URL to save it to this space.</DialogDescription>
+          </DialogHeader>
+          <Input
+            value={draftUrl}
+            onChange={(e) => setDraftUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && draftUrl.trim()) {
+                setUrlDialogOpen(false)
+                addCardTo(spaceId, "url", { value: draftUrl.trim() })
+              }
+            }}
+            placeholder="https://…"
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUrlDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!draftUrl.trim()}
+              onClick={() => {
+                setUrlDialogOpen(false)
+                addCardTo(spaceId, "url", { value: draftUrl.trim() })
+              }}
+            >
+              Add
             </Button>
           </DialogFooter>
         </DialogContent>

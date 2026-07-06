@@ -34,14 +34,6 @@ export const SEED_CARDS: Card[] = [
     data: { url: "https://beui.dev/components/motion", note: "Dock, morphing modal, toast stack." },
   },
   {
-    id: "c_moodboards",
-    spaceId: "design",
-    type: "folder",
-    title: "Moodboards",
-    grid: { x: 2, y: 2, w: 2, h: 1 },
-    data: { folderPath: "~/Pictures/Moodboards", itemCount: 34 },
-  },
-  {
     id: "c_wallpaper",
     spaceId: "design",
     type: "media",
@@ -68,14 +60,6 @@ export const SEED_CARDS: Card[] = [
       markdown:
         "# Ship order\n\n1. Bottom capture dock\n2. Vault + SQLite persistence\n3. Finder drop -> file/media/folder cards\n4. OG metadata fetch for url cards\n\n## Editing model\n\n- Click a title anywhere -> rename inline\n- Click a note or prompt body -> focused view\n- Files and folders only rename",
     },
-  },
-  {
-    id: "c_dujudir",
-    spaceId: "dev",
-    type: "folder",
-    title: "duju",
-    grid: { x: 4, y: 0, w: 2, h: 1 },
-    data: { folderPath: "~/Projects/duju", itemCount: 128 },
   },
   {
     id: "c_dartfile",

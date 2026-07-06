@@ -80,8 +80,6 @@ export function toVaultSnapshot(spaces: Space[], cards: Card[], name = "duju"): 
             return { ...base, type: "file", data: c.data }
           case "media":
             return { ...base, type: "media", data: c.data }
-          case "folder":
-            return { ...base, type: "folder", data: c.data }
         }
       })
       const meta: SpaceMeta = {
@@ -131,9 +129,6 @@ export function fromVaultSnapshot(snapshot: VaultSnapshot): { spaces: Space[]; c
           break
         case "media":
           cards.push({ ...base, type: "media", data: sc.data })
-          break
-        case "folder":
-          cards.push({ ...base, type: "folder", data: sc.data })
           break
       }
     }

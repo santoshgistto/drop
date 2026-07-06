@@ -2,8 +2,6 @@ import {
   Copy,
   Check,
   FileText,
-  Folder,
-  FolderOpen,
   Image as ImageIcon,
   Link2,
   Sparkles,
@@ -40,7 +38,6 @@ export const TYPE_ICON: Record<CardType, ComponentType<{ className?: string }>> 
   prompt: Sparkles,
   file: FileText,
   media: ImageIcon,
-  folder: Folder,
 }
 
 export const TYPE_LABEL: Record<CardType, string> = {
@@ -49,7 +46,6 @@ export const TYPE_LABEL: Record<CardType, string> = {
   prompt: "Prompt",
   file: "File",
   media: "Media",
-  folder: "Folder",
 }
 
 export const TINT: Record<CardType, string> = {
@@ -58,7 +54,6 @@ export const TINT: Record<CardType, string> = {
   prompt: "bg-tint-prompt",
   file: "bg-tint-file",
   media: "bg-card",
-  folder: "bg-tint-folder",
 }
 
 export const EDGE: Record<CardType, string> = {
@@ -67,7 +62,6 @@ export const EDGE: Record<CardType, string> = {
   prompt: "border-edge-prompt",
   file: "border-edge-file",
   media: "border-edge-media",
-  folder: "border-edge-folder",
 }
 
 /** Placeholder media thumbnail — abstract shapes. */
@@ -187,7 +181,7 @@ function CardToolbar({
 
   const copyValue =
     card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : null
-  const revealable = card.type === "folder" || card.type === "file" || card.type === "media"
+  const revealable = card.type === "file" || card.type === "media"
 
   return (
     <div
@@ -248,9 +242,7 @@ function CardToolbar({
             <AlertDialogDescription>
               {card.type === "note" || card.type === "prompt"
                 ? "Its markdown file is removed from the vault. ⌘Z undoes this."
-                : card.type === "folder"
-                  ? "Only the card is removed — the folder on disk is untouched. ⌘Z undoes this."
-                  : "The card is removed from the board. ⌘Z undoes this."}
+                : "The card is removed from the board. ⌘Z undoes this."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -303,44 +295,6 @@ export function CardView({ card }: { card: Card }) {
         )}
       >
         <MediaThumb hue={card.data.hue} thumb={card.data.thumb} focusX={card.data.focusX} focusY={card.data.focusY} />
-        {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
-      </div>
-    )
-  }
-
-  /* ─── Folder card: icon + name, compact ─── */
-  if (card.type === "folder") {
-    return (
-      <div
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        onClick={() => !arrange && revealCard(card.id)}
-        title={arrange ? undefined : "Reveal in Finder"}
-        className={cn(
-          "relative flex h-full w-full items-center gap-3 border px-4", "rounded-[var(--card-radius,0.75rem)]",
-          hover ? "border-border" : "border-border/50",
-          "bg-card",
-          arrange ? "cursor-grab" : "cursor-pointer",
-        )}
-      >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-folder">
-          {hover ? (
-            <FolderOpen className="size-[18px] text-muted-foreground" />
-          ) : (
-            <Folder className="size-[18px] text-muted-foreground" />
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <EditableTitle
-            value={card.title}
-            onCommit={(v) => renameCard(card.id, v)}
-            className="text-[13px] font-medium text-foreground"
-            clamp={1}
-          />
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-            {card.data.itemCount} items
-          </p>
-        </div>
         {showTools && <CardToolbar card={card} copied={copied} onCopy={copy} />}
       </div>
     )

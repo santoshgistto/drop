@@ -8,16 +8,12 @@ import { useBoard } from "@/store/board"
 import { cn } from "@/lib/utils"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty"
 import { CardView } from "./card-view"
-import { DraftCard } from "./draft-card"
-
-const DRAFT_ID = "__draft__"
 
 export function BentoBoard() {
   const cards = useBoard((s) => s.cards)
   const spaceId = useBoard((s) => s.spaceId)
   const query = useBoard((s) => s.query)
   const arrange = useBoard((s) => s.arrange)
-  const draftType = useBoard((s) => s.draftType)
   const pulseId = useBoard((s) => s.pulseId)
   const applyLayout = useBoard((s) => s.applyLayout)
   const importFiles = useBoard((s) => s.importFiles)
@@ -70,12 +66,12 @@ export function BentoBoard() {
     const nodes = g.save(false) as GridStackNode[]
     applyLayout(
       nodes
-        .filter((n) => n.id && n.id !== DRAFT_ID)
+        .filter((n) => n.id)
         .map((n) => ({ i: n.id!, x: n.x ?? 0, y: n.y ?? 0, w: n.w ?? 2, h: n.h ?? 1 })),
     )
   }, [applyLayout])
 
-  // Single effect: init grid + sync items whenever visible/draftType/spaceId/gap changes
+  // Single effect: init grid + sync items whenever visible/spaceId/gap changes
   useEffect(() => {
     const container = elRef.current
     if (!container) return
@@ -107,9 +103,6 @@ export function BentoBoard() {
     const newPortals = new Map<string, HTMLDivElement>()
 
     const allItems: { id: string; x: number; y: number; w: number; h: number; noInteract?: boolean }[] = []
-    if (draftType) {
-      allItems.push({ id: DRAFT_ID, x: 0, y: 0, w: 2, h: draftType === "prompt" ? 2 : 1, noInteract: true })
-    }
     for (const c of visible) {
       allItems.push({ id: c.id, ...c.grid })
     }
@@ -150,7 +143,7 @@ export function BentoBoard() {
       gridRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, draftType, spaceId, spaceGap])
+  }, [visible, spaceId, spaceGap])
 
   useEffect(() => {
     const g = gridRef.current
@@ -160,10 +153,6 @@ export function BentoBoard() {
   }, [arrange])
 
   const portals: React.ReactNode[] = []
-  if (draftType) {
-    const root = portalMap.get(DRAFT_ID)
-    if (root) portals.push(createPortal(<DraftCard type={draftType} />, root, DRAFT_ID))
-  }
   for (const card of visible) {
     const root = portalMap.get(card.id)
     if (root)
@@ -178,7 +167,7 @@ export function BentoBoard() {
       )
   }
 
-  const hasContent = visible.length > 0 || !!draftType
+  const hasContent = visible.length > 0
 
   /* Anything droppable becomes a card in this space: Finder files, images or
      links dragged from a browser, or a dragged text selection. */
