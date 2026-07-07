@@ -366,63 +366,96 @@ export function CardView({ card }: { card: Card }) {
         }}
         title={arrange ? undefined : "Click to preview snapshot"}
         className={cn(
-          "relative flex h-full w-full flex-col border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
+          "relative flex h-full w-full border px-4 py-3.5", "rounded-[var(--card-radius,0.75rem)]",
           hover ? "border-border" : "border-border/50",
           "bg-card",
           arrange ? "cursor-grab" : "cursor-pointer",
+          card.grid.w > card.grid.h ? "flex-row gap-4" : "flex-col",
         )}
       >
-        <div className="flex items-center gap-2.5">
-          {card.data.favicon ? (
-            <img
-              src={`duju://${card.data.favicon}`}
-              alt=""
-              draggable={false}
-              className="size-7 shrink-0 rounded-md border border-border/50 bg-white object-contain p-1"
-            />
-          ) : (
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground font-display text-sm font-bold text-background">
-              {domainOf(card.data.url).charAt(0).toUpperCase()}
+        {/* ── Left / top: text content ── */}
+        <div className={cn("flex min-w-0 flex-col", card.grid.w > card.grid.h ? "flex-1" : "")}>
+          <div className="flex items-center gap-2.5">
+            {card.data.favicon ? (
+              <img
+                src={`duju://${card.data.favicon}`}
+                alt=""
+                draggable={false}
+                className="size-7 shrink-0 rounded-md border border-border/50 bg-white object-contain p-1"
+              />
+            ) : (
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground font-display text-sm font-bold text-background">
+                {domainOf(card.data.url).charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <EditableTitle
+                value={card.title}
+                onCommit={(v) => renameCard(card.id, v)}
+                className="text-[13px] font-medium text-foreground"
+                clamp={card.grid.w > card.grid.h ? 2 : 1}
+              />
             </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <EditableTitle
-              value={card.title}
-              onCommit={(v) => renameCard(card.id, v)}
-              className="text-[13px] font-medium text-foreground"
-              clamp={1}
-            />
           </div>
+
+          {card.grid.w <= card.grid.h && card.grid.h > 1 && (() => {
+            const thumb = videoThumb(card.data.url)
+            return (
+              <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1.5">
+                {thumb ? (
+                  <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg">
+                    <img src={thumb} alt="" draggable={false} className="h-full w-full object-cover" />
+                  </div>
+                ) : card.data.clip ? (
+                  <ClipPane card={card} onPan={(focus) => patchData(card.id, { clipFocus: focus })} suppressClickRef={suppressClickRef} />
+                ) : (
+                  !card.data.note &&
+                  card.data.description && (
+                    <p className="line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground/80">
+                      {card.data.description}
+                    </p>
+                  )
+                )}
+                {!thumb && (card.data.note || !card.data.clip) && (
+                  <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
+                )}
+              </div>
+            )
+          })()}
+
+          {card.grid.w > card.grid.h && (() => {
+            const thumb = videoThumb(card.data.url)
+            if (thumb) return null
+            return (
+              <div className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5">
+                {card.data.clip ? null : (
+                  !card.data.note &&
+                  card.data.description && (
+                    <p className="line-clamp-3 text-[11.5px] leading-relaxed text-muted-foreground/80">
+                      {card.data.description}
+                    </p>
+                  )
+                )}
+                {!card.data.clip && (
+                  <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
+                )}
+              </div>
+            )
+          })()}
         </div>
 
-        {card.grid.h > 1 && (() => {
+        {/* ── Right side: thumbnail when card is wide ── */}
+        {card.grid.w > card.grid.h && (() => {
           const thumb = videoThumb(card.data.url)
+          const hasThumb = thumb || card.data.clip
+          if (!hasThumb) return null
           return (
-            <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-1.5">
+            <div className="flex w-2/5 shrink-0 overflow-hidden rounded-lg">
               {thumb ? (
-                <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg">
-                  <img src={thumb} alt="" draggable={false} className="h-full w-full object-cover" />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="flex size-10 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm">
-                      <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 size-4">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
+                <img src={thumb} alt="" draggable={false} className="h-full w-full object-cover" />
               ) : card.data.clip ? (
                 <ClipPane card={card} onPan={(focus) => patchData(card.id, { clipFocus: focus })} suppressClickRef={suppressClickRef} />
-              ) : (
-                !card.data.note &&
-                card.data.description && (
-                  <p className="line-clamp-2 text-[11.5px] leading-relaxed text-muted-foreground/80">
-                    {card.data.description}
-                  </p>
-                )
-              )}
-              {!thumb && (card.data.note || !card.data.clip) && (
-                <EditableAnnotation value={card.data.note} onCommit={(v) => patchData(card.id, { note: v })} />
-              )}
+              ) : null}
             </div>
           )
         })()}

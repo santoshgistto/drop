@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { GridStack, type GridStackNode } from "gridstack"
 import "gridstack/dist/gridstack.min.css"
-import { GRID_COLS, GRID_MARGIN, GRID_ROW_HEIGHT } from "@/lib/board/types"
+import { GRID_COLS, GRID_MARGIN } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { cn } from "@/lib/utils"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty"
@@ -18,6 +18,7 @@ export function BentoBoard() {
   const applyLayout = useBoard((s) => s.applyLayout)
   const importFiles = useBoard((s) => s.importFiles)
   const importDraggedContent = useBoard((s) => s.importDraggedContent)
+  const cellWidth = useBoard((s) => s.cellWidth)
   const setCellWidth = useBoard((s) => s.setCellWidth)
   const spaceLabel = useBoard((s) => s.spaces.find((sp) => sp.id === s.spaceId)?.label)
   const [dropping, setDropping] = useState(false)
@@ -67,14 +68,14 @@ export function BentoBoard() {
     applyLayout(
       nodes
         .filter((n) => n.id)
-        .map((n) => ({ i: n.id!, x: n.x ?? 0, y: n.y ?? 0, w: n.w ?? 2, h: n.h ?? 1 })),
+        .map((n) => ({ i: n.id!, x: n.x ?? 0, y: n.y ?? 0, w: n.w ?? 2, h: n.h ?? 2 })),
     )
   }, [applyLayout])
 
   // Single effect: init grid + sync items whenever visible/spaceId/gap changes
   useEffect(() => {
     const container = elRef.current
-    if (!container) return
+    if (!container || !cellWidth) return
 
     if (gridRef.current) {
       gridRef.current.offAll()
@@ -86,7 +87,7 @@ export function BentoBoard() {
     const g = GridStack.init(
       {
         column: GRID_COLS,
-        cellHeight: GRID_ROW_HEIGHT,
+        cellHeight: cellWidth,
         margin: spaceGap / 2,
         float: false,
         animate: true,
@@ -127,7 +128,7 @@ export function BentoBoard() {
         w: item.w,
         h: item.h,
         minW: 2,
-        minH: 1,
+        minH: 2,
         noResize: item.noResize,
       })
 
@@ -142,7 +143,7 @@ export function BentoBoard() {
       gridRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, spaceId, spaceGap])
+  }, [visible, spaceId, spaceGap, cellWidth])
 
   useEffect(() => {
     const g = gridRef.current

@@ -14,7 +14,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "design",
     type: "url",
     title: "Spatial — a digital shoebox for your mind",
-    grid: { x: 0, y: 0, w: 2, h: 2 },
+    grid: { x: 0, y: 0, w: 4, h: 4 },
     data: { url: "https://www.get-spatial.com", note: "Canvas notes app. duju = this, but bento." },
   },
   {
@@ -22,7 +22,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "design",
     type: "media",
     title: "Bento layout references",
-    grid: { x: 2, y: 0, w: 4, h: 2 },
+    grid: { x: 4, y: 0, w: 8, h: 4 },
     data: { meta: "Collection · 12 items", hue: 262 },
   },
   {
@@ -30,7 +30,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "design",
     type: "url",
     title: "beUI motion components",
-    grid: { x: 0, y: 2, w: 2, h: 1 },
+    grid: { x: 0, y: 4, w: 4, h: 2 },
     data: { url: "https://beui.dev/components/motion", note: "Dock, morphing modal, toast stack." },
   },
   {
@@ -38,7 +38,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "design",
     type: "media",
     title: "Board wallpaper study",
-    grid: { x: 4, y: 2, w: 2, h: 2 },
+    grid: { x: 8, y: 4, w: 4, h: 4 },
     data: { meta: "PNG · 2560×1440", hue: 152 },
   },
 
@@ -47,7 +47,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "dev",
     type: "url",
     title: "pocketbase_drift — offline-first sync",
-    grid: { x: 0, y: 0, w: 2, h: 2 },
+    grid: { x: 0, y: 0, w: 4, h: 4 },
     data: { url: "https://pub.dev/packages/pocketbase_drift", note: "Sync layer target for v2." },
   },
   {
@@ -55,7 +55,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "dev",
     type: "note",
     title: "duju v0 roadmap",
-    grid: { x: 2, y: 0, w: 2, h: 2 },
+    grid: { x: 4, y: 0, w: 4, h: 4 },
     data: {
       markdown:
         "# Ship order\n\n1. Bottom capture dock\n2. Vault + SQLite persistence\n3. Finder drop -> file/media/folder cards\n4. OG metadata fetch for url cards\n\n## Editing model\n\n- Click a title anywhere -> rename inline\n- Click a note or prompt body -> focused view\n- Files and folders only rename",
@@ -66,7 +66,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "dev",
     type: "file",
     title: "GridItemMetaData.dart",
-    grid: { x: 4, y: 1, w: 2, h: 1 },
+    grid: { x: 8, y: 2, w: 4, h: 2 },
     data: { vaultPath: "vault/files/GridItemMetaData.dart", ext: "dart", sizeLabel: "3 KB · Source" },
   },
 
@@ -75,7 +75,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "prompts",
     type: "prompt",
     title: "Nano Banana product shot",
-    grid: { x: 0, y: 0, w: 2, h: 3 },
+    grid: { x: 0, y: 0, w: 4, h: 6 },
     data: {
       model: "nano-banana",
       body: "Studio photo of {product} on brushed steel, 85mm, soft key light from left, deep teal backdrop, subtle film grain, no text, 4:5.",
@@ -86,7 +86,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "prompts",
     type: "prompt",
     title: "Dart code review pass",
-    grid: { x: 2, y: 0, w: 2, h: 2 },
+    grid: { x: 4, y: 0, w: 4, h: 4 },
     data: {
       model: "claude",
       body: "Review this Dart file for null-safety issues, enum serialization bugs, and copyWith fields that silently drop state. Output a numbered patch list.",
@@ -97,7 +97,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "prompts",
     type: "prompt",
     title: "Landing page hero rewrite",
-    grid: { x: 4, y: 0, w: 2, h: 2 },
+    grid: { x: 8, y: 0, w: 4, h: 4 },
     data: {
       model: "claude",
       body: "Rewrite this hero copy in 3 variants: calm/premium, playful, developer-direct. Max 9 words each, no exclamation marks.",
@@ -109,7 +109,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "reading",
     type: "url",
     title: "Local-first software",
-    grid: { x: 0, y: 0, w: 2, h: 2 },
+    grid: { x: 0, y: 0, w: 4, h: 4 },
     data: { url: "https://www.inkandswitch.com/local-first/", note: "Why the vault should own the data." },
   },
   {
@@ -117,7 +117,7 @@ export const SEED_CARDS: Card[] = [
     spaceId: "reading",
     type: "note",
     title: "Clipping idea",
-    grid: { x: 2, y: 0, w: 2, h: 1 },
+    grid: { x: 4, y: 0, w: 4, h: 2 },
     data: {
       markdown:
         "Web clips as screenshots > live embeds for a shoebox.\n\nSnapshot into the vault:\n- full-page PNG\n- keep the source url\n- OCR later for search",

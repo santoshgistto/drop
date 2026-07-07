@@ -16,7 +16,7 @@ import {
 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
-import { domainOf, GRID_ROW_HEIGHT } from "@/lib/board/types"
+import { domainOf } from "@/lib/board/types"
 
 const isPlayableUrl = (url: string) =>
   /youtu\.?be|vimeo|soundcloud|dailymotion|twitch|streamable|wistia|mixcloud/i.test(url)
@@ -107,7 +107,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
 
   const canAdjust = !!card.data.width && !!card.data.height && !!card.data.thumb
   const imgAR = canAdjust ? card.data.width! / card.data.height! : 1
-  const cellAR = (card.grid.w * cellWidth) / (card.grid.h * GRID_ROW_HEIGHT)
+  const cellAR = card.grid.w / card.grid.h
   // object-cover visible region, as % of the image box
   const fracW = imgAR > cellAR ? (cellAR / imgAR) * 100 : 100
   const fracH = imgAR > cellAR ? 100 : (imgAR / cellAR) * 100

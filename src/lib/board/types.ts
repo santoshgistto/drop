@@ -107,13 +107,14 @@ export const GAP_PRESETS = [
 
 /** Named size presets used by the toolbar size-cycle. Free resize is also allowed in Arrange mode. */
 export const SIZE_PRESETS: ReadonlyArray<{ w: number; h: number; label: string }> = [
-  { w: 2, h: 2, label: "square" },    // small square
-  { w: 4, h: 2, label: "rectangle" }, // wide rectangle
-  { w: 4, h: 4, label: "big" },       // big square
+  { w: 2, h: 2, label: "tiny" },      // tiny square
+  { w: 4, h: 4, label: "square" },    // small square
+  { w: 8, h: 4, label: "rectangle" }, // wide rectangle
+  { w: 8, h: 8, label: "big" },       // big square
 ]
 
-export const GRID_COLS = 6
-export const GRID_ROW_HEIGHT = 86
+export const GRID_COLS = 12
+export const GRID_ROW_HEIGHT = 43
 export const GRID_MARGIN: readonly [number, number] = [14, 14]
 
 export const domainOf = (url: string) =>

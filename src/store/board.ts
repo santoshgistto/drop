@@ -48,11 +48,11 @@ const mediaGridFor = (
   data: { width?: number; height?: number },
   cellWidth: number,
 ): { w: number; h: number } => {
-  if (!data.width || !data.height) return { w: 2, h: 2 }
+  if (!data.width || !data.height) return { w: 4, h: 4 }
   const ar = data.width / data.height
-  const w = ar >= 1.6 ? 3 : 2
+  const w = ar >= 1.6 ? 6 : 4
   const h = Math.round((w * cellWidth * (data.height / data.width)) / GRID_ROW_HEIGHT)
-  return { w, h: Math.min(5, Math.max(1, h)) }
+  return { w, h: Math.min(10, Math.max(2, h)) }
 }
 
 export interface DraftPayload {
@@ -187,7 +187,7 @@ const buildCard = (
         ...base,
         type,
         title: payload.value || "Section",
-        grid: { ...grid, w: GRID_COLS, h: 1 },
+        grid: { ...grid, w: GRID_COLS, h: 2 },
         data: { text: payload.value || "Section" },
       }
   }
