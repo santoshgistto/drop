@@ -1,7 +1,8 @@
 import { FileDown, LayoutGrid } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { GridStack, type GridStackNode } from "gridstack"
+import { GridStack } from "gridstack"
+import type { GridStackNode } from "gridstack/dist/types"
 import "gridstack/dist/gridstack.min.css"
 import { GRID_COLS, GRID_MARGIN } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
@@ -129,6 +130,8 @@ export function BentoBoard() {
         h: item.h,
         minW: 2,
         minH: 2,
+        maxW: 8,
+        maxH: 8,
         noResize: item.noResize,
       })
 
