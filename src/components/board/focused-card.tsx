@@ -23,9 +23,10 @@ const isPlayableUrl = (url: string) =>
 
 /** Convert a video page URL to its embeddable iframe URL. */
 function toEmbedUrl(url: string): string {
-  // YouTube
+  // YouTube — use youtube-nocookie.com for better Electron compatibility
   const ytMatch = url.match(/(?:youtu\.be\/|[?&]v=)([a-zA-Z0-9_-]{11})/)
-  if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`
+  if (ytMatch)
+    return `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&origin=https://www.youtube.com`
   // Vimeo
   const vimeoMatch = url.match(/vimeo\.com\/(\d+)/)
   if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
@@ -574,6 +575,7 @@ function VideoViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> 
             title={card.title || "Video player"}
             className="absolute inset-0 h-full w-full border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            referrerPolicy="no-referrer-when-downgrade"
             allowFullScreen
           />
         </div>
