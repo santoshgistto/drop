@@ -440,15 +440,37 @@ export function WorkspaceTabsDock() {
       label: "Vault",
       icon: <HardDrive className="size-4" />,
       content: (
-        <div className="flex w-[18rem] flex-col gap-2">
-          <div className="rounded-2xl border border-border bg-background/80 px-3 py-3">
-            <div className="text-sm font-medium text-foreground">{vaultName}</div>
-            <div className="mt-1 text-xs text-muted-foreground" title={vaultPath ?? undefined}>
-              {cards.length} items
-              {vaultPath ? ` · ${vaultPath.split("/").slice(-2).join("/")}` : " · on this Mac"}
+        <div className="flex w-[18rem] flex-col gap-2 p-1">
+          <div className="rounded-2xl border border-border/70 bg-background/75 px-2.5 py-2.5 shadow-sm">
+            <div className="flex items-start gap-3 rounded-2xl bg-muted/20 px-3 py-3">
+              <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-border/60 bg-background/90">
+                <HardDrive className="size-4.5 text-muted-foreground" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-foreground">{vaultName}</div>
+                <div className="mt-1 text-xs text-muted-foreground" title={vaultPath ?? undefined}>
+                  {vaultPath ? vaultPath.split("/").slice(-2).join("/") : "Stored on this Mac"}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-muted/30 px-2.5 py-2">
+                <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                  Items
+                </div>
+                <div className="mt-1 text-sm font-semibold text-foreground">{cards.length}</div>
+              </div>
+              <div className="rounded-xl bg-muted/30 px-2.5 py-2">
+                <div className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                  Storage
+                </div>
+                <div className="mt-1 text-sm font-semibold text-foreground">Local</div>
+              </div>
             </div>
           </div>
-          <div className="flex flex-col gap-1">
+
+          <div className="rounded-2xl border border-border/70 bg-background/75 p-1.5 shadow-sm">
             <PanelRow
               icon={Pencil}
               label="Rename vault"
