@@ -45,7 +45,6 @@ const searchable = (c: Card): string => {
   if (c.type === "prompt") parts.push(c.data.body, ...(c.data.tags ?? []))
   if (c.type === "url") parts.push(c.data.url, c.data.description ?? "", domainOf(c.data.url))
   if (c.type === "file" || c.type === "media") parts.push(c.data.vaultPath ?? "")
-  if (c.type === "folder") parts.push(c.data.folderPath)
   return parts.join("\n").toLowerCase()
 }
 
@@ -68,8 +67,6 @@ const readCard = (c: Card) => {
       return { ...base, vaultPath: c.data.vaultPath ?? null, meta: c.data.meta }
     case "file":
       return { ...base, vaultPath: c.data.vaultPath, ext: c.data.ext ?? null }
-    case "folder":
-      return { ...base, folderPath: c.data.folderPath, itemCount: c.data.itemCount }
   }
 }
 

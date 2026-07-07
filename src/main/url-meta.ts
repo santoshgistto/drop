@@ -121,7 +121,7 @@ const fetchOEmbed = async (rawUrl: string): Promise<{ title?: string; descriptio
   try {
     const res = await fetchWithTimeout(endpoint, "application/json")
     if (!res.ok) return null
-    const data = await res.json()
+    const data = (await res.json()) as { title?: string; author_name?: string }
     return { title: data.title, description: data.author_name ? `by ${data.author_name}` : undefined }
   } catch {
     return null

@@ -34,7 +34,7 @@ function toEmbedUrl(url: string): string {
 }
 import type { Card as CardType_Media } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
-import { EDGE, TINT, TYPE_ICON } from "./card-view"
+import { TYPE_ICON } from "./card-view"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -107,7 +107,6 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
   /* ---- reframe mode: drag a frame (the card's exact tile aspect) over the
      image to choose what the card face shows (object-position focal point) */
   const patchData = useBoard((s) => s.patchData)
-  const cellWidth = useBoard((s) => s.cellWidth)
   const [adjust, setAdjust] = useState(adjustRequested)
   const [closeAfterApply, setCloseAfterApply] = useState(false)
   const [focus, setFocusPt] = useState({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })

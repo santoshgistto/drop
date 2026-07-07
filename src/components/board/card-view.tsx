@@ -296,7 +296,6 @@ export function CardView({ card }: { card: Card }) {
   const renameCard = useBoard((s) => s.renameCard)
   const patchData = useBoard((s) => s.patchData)
   const setFocused = useBoard((s) => s.setFocused)
-  const revealCard = useBoard((s) => s.revealCard)
   const removeCard = useBoard((s) => s.removeCard)
 
   const openable = (card.type === "note" || card.type === "prompt") && !arrange

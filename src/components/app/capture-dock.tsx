@@ -8,14 +8,14 @@ import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/exp
 
 // "file" stays a valid card type (drag/paste imports still create file cards);
 // it just has no dock button — docs arrive by dropping them, not by clicking.
-const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media", "folder"]
+const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media"]
 
 export function CaptureDock() {
-  const draftType = useBoard((s) => s.draftType)
-  const startDraft = useBoard((s) => s.startDraft)
-  const cancelDraft = useBoard((s) => s.cancelDraft)
   const arrange = useBoard((s) => s.arrange)
   const toggleArrange = useBoard((s) => s.toggleArrange)
+  const addCardTo = useBoard((s) => s.addCardTo)
+  const spaceId = useBoard((s) => s.spaceId)
+  const setFocused = useBoard((s) => s.setFocused)
 
   const items: ExpandableTabsItem[] = [
     ...CAPTURE_TYPES.map((t) => {
@@ -42,10 +42,9 @@ export function CaptureDock() {
       return
     }
     const type = id as CardType
-    if (draftType === type) {
-      cancelDraft()
-    } else {
-      startDraft(type)
+    const card = addCardTo(spaceId, type, { value: "" })
+    if (card.type === "note" || card.type === "prompt") {
+      setFocused(card.id)
     }
   }
 
@@ -54,7 +53,7 @@ export function CaptureDock() {
       <div className="pointer-events-auto">
         <ExpandableTabs
           items={items}
-          value={draftType ?? (arrange ? "arrange" : null)}
+          value={arrange ? "arrange" : null}
           onValueChange={handleChange}
         />
       </div>

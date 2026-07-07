@@ -2,7 +2,6 @@ import { useMemo, useState } from "react"
 import {
   BookOpen,
   Camera,
-  Check,
   ChevronRight,
   Coffee,
   Dumbbell,
@@ -107,6 +106,7 @@ const CAPTURE_DETAILS: Record<CardType, string> = {
   prompt: "Store a reusable AI prompt",
   media: "Import images, audio, or video",
   title: "Add a section label",
+  file: "Import a document or file",
 }
 
 export function WorkspaceTabsDock() {

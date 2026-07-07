@@ -61,14 +61,6 @@ const uniqueDest = (dir: string, original: string): string => {
   }
 }
 
-const countEntries = (dir: string): number => {
-  try {
-    return fs.readdirSync(dir).filter((name) => !name.startsWith(".")).length
-  } catch {
-    return 0
-  }
-}
-
 const importOne = (
   root: string,
   filePath: string,
@@ -85,13 +77,7 @@ const importOne = (
   const grid = { x: 0, y: 0, w: 2, h: 1 } // placeholder; renderer places via findNextPosition
 
   if (stat.isDirectory()) {
-    return {
-      id,
-      title,
-      grid,
-      type: "folder",
-      data: { folderPath: filePath, itemCount: countEntries(filePath) },
-    }
+    return "skipped"
   }
 
   const ext = path.extname(filePath).toLowerCase()

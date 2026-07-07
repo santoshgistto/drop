@@ -53,7 +53,7 @@ export function BentoBoard() {
         c.type === "url" ? `${c.data.url} ${c.data.note ?? ""}` : "",
         c.type === "note" ? c.data.markdown : "",
         c.type === "prompt" ? c.data.body : "",
-        c.type === "folder" ? c.data.folderPath : "",
+        c.type === "file" ? c.data.vaultPath : "",
       ]
         .join(" ")
         .toLowerCase()
