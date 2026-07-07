@@ -294,11 +294,7 @@ export function ExpandableTabs({
           )}
           style={{ paddingBottom: BAR_H + PANEL_DOCK_GAP }}
         >
-          {items.map((item) => (
-            <div key={item.id} className="col-start-1 row-start-1 w-max">
-              {item.content}
-            </div>
-          ))}
+          {active ? <div className="col-start-1 row-start-1 w-max">{active.content}</div> : null}
         </div>
 
         <div

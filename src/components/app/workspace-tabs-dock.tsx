@@ -105,6 +105,13 @@ function PanelRow({
 }
 
 const CAPTURE_TYPES: CardType[] = ["url", "note", "prompt", "media", "title"]
+const CAPTURE_DETAILS: Record<CardType, string> = {
+  url: "Save a link from the web",
+  note: "Jot down a quick thought",
+  prompt: "Store a reusable AI prompt",
+  media: "Import images, audio, or video",
+  title: "Add a section label",
+}
 
 export function WorkspaceTabsDock() {
   const spaces = useBoard((s) => s.spaces)
@@ -169,49 +176,73 @@ export function WorkspaceTabsDock() {
       label: "Add",
       icon: <Plus className="size-4" />,
       content: (
-        <div className="grid w-[18rem] grid-cols-3 gap-2 p-1">
-          {CAPTURE_TYPES.map((t) => {
-            const Icon = TYPE_ICON[t]
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={async () => {
-                  setActiveTab(null)
-                  switch (t) {
-                    case "url":
-                      setDraftUrl("")
-                      setUrlDialogOpen(true)
-                      break
-                    case "note": {
-                      const card = addCardTo(spaceId, "note", { value: "" })
-                      setFocused(card.id)
-                      break
-                    }
-                    case "prompt": {
-                      const card = addCardTo(spaceId, "prompt", { value: "", title: "" })
-                      setFocused(card.id)
-                      break
-                    }
-                    case "media": {
-                      const api = window.electronAPI
-                      if (!api?.dialogs) break
-                      const paths = await api.dialogs.selectImportPaths(t)
-                      if (paths.length) await importFiles(paths)
-                      break
-                    }
-                    case "title":
-                      addCardTo(spaceId, "title", { value: "Section" })
-                      break
-                  }
-                }}
-                className="flex flex-col items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-3 text-center transition-colors hover:bg-muted text-muted-foreground"
-              >
-                <Icon className="size-6" />
-                <span className="text-xs font-medium">{TYPE_LABEL[t]}</span>
-              </button>
-            )
-          })}
+        <div className="flex w-[18rem] flex-col gap-2 p-1">
+          <div className="rounded-2xl border border-border/70 bg-background/75 px-2.5 py-2.5 shadow-sm">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted-foreground">Create</span>
+              <Badge variant="secondary" className="rounded-full px-2 py-0 text-[10px] font-medium">
+                5 types
+              </Badge>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {CAPTURE_TYPES.map((t) => {
+                const Icon = TYPE_ICON[t]
+                const wide = t === "title"
+
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={async () => {
+                      setActiveTab(null)
+                      switch (t) {
+                        case "url":
+                          setDraftUrl("")
+                          setUrlDialogOpen(true)
+                          break
+                        case "note": {
+                          const card = addCardTo(spaceId, "note", { value: "" })
+                          setFocused(card.id)
+                          break
+                        }
+                        case "prompt": {
+                          const card = addCardTo(spaceId, "prompt", { value: "", title: "" })
+                          setFocused(card.id)
+                          break
+                        }
+                        case "media": {
+                          const api = window.electronAPI
+                          if (!api?.dialogs) break
+                          const paths = await api.dialogs.selectImportPaths(t)
+                          if (paths.length) await importFiles(paths)
+                          break
+                        }
+                        case "title":
+                          addCardTo(spaceId, "title", { value: "Section" })
+                          break
+                      }
+                    }}
+                    className={cn(
+                      "group rounded-2xl border border-border/60 bg-muted/20 px-3 py-3 text-left transition hover:border-border hover:bg-muted/35",
+                      wide
+                        ? "col-span-2 flex items-center gap-3"
+                        : "flex min-h-[5.5rem] flex-col justify-between",
+                    )}
+                  >
+                    <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background/85 text-muted-foreground transition group-hover:text-foreground">
+                      <Icon className="size-4.5" />
+                    </div>
+                    <div className={cn("min-w-0", !wide && "mt-3")}>
+                      <div className="text-sm font-medium text-foreground">{TYPE_LABEL[t]}</div>
+                      <div className="mt-0.5 text-[11px] leading-4 text-muted-foreground">
+                        {CAPTURE_DETAILS[t]}
+                      </div>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
       ),
     },
@@ -283,87 +314,106 @@ export function WorkspaceTabsDock() {
       label: "Settings",
       icon: <Settings2 className="size-4" />,
       content: (
-        <div className="flex w-[18rem] flex-col gap-1.5 p-1">
-          <div className="flex items-center">
-            <span className="text-[11px] font-medium text-muted-foreground">Background</span>
-          </div>
-          <div className="flex gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {BG_PRESETS.map((preset) => {
-              const active = currentBg === preset.value
-              return (
-                <Tooltip key={preset.label}>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        onClick={() => setSpaceBg(spaceId, preset.value)}
-                        className={cn(
-                          "size-7 shrink-0 rounded-md border-[1.5px]",
-                          active ? "border-primary ring-1 ring-primary/30" : "border-border/40 hover:border-border",
-                          !preset.value && "bg-background",
-                        )}
-                        style={preset.value ? { backgroundColor: preset.value } : undefined}
-                      />
-                    }
-                  />
-                  <TooltipContent>{preset.label}</TooltipContent>
-                </Tooltip>
-              )
-            })}
-          </div>
-          <div className="flex items-center gap-1.5">
-            <label className="relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded hover:ring-1 hover:ring-border">
-              <div
-                className="size-4 rounded-sm"
-                style={{ background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }}
-              />
-              <input
-                type="color"
-                value={currentBg || "#ffffff"}
-                onChange={(e) => setSpaceBg(spaceId, e.target.value)}
-                className="absolute inset-0 cursor-pointer opacity-0"
-              />
-            </label>
-            <Input
-              value={currentBg}
-              onChange={(e) => setSpaceBg(spaceId, e.target.value)}
-              placeholder="#hex"
-              className="h-6 flex-1 font-mono text-[10px]"
-            />
-          </div>
-          <Separator />
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <div className="mb-1 flex items-center justify-between">
-                <span className="text-[11px] font-medium text-muted-foreground">Spacing</span>
-                <span className="font-mono text-[10px] text-muted-foreground">{currentGap}</span>
+        <div className="flex w-[18rem] flex-col gap-2 p-1">
+          <div className="rounded-2xl border border-border/70 bg-background/75 px-2.5 py-2.5 shadow-sm">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted-foreground">Background</span>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={cn(
+                    "size-2.5 shrink-0 rounded-full border border-border/60",
+                    !currentBg && "bg-background",
+                  )}
+                  style={currentBg ? { backgroundColor: currentBg } : undefined}
+                />
+                <span className="truncate font-mono text-[10px] text-muted-foreground">
+                  {currentBg || "Default"}
+                </span>
               </div>
-              <RangeSlider
-                value={currentGap}
-                onValueChange={(v) => setSpaceGap(spaceId, v)}
-                min={0}
-                max={40}
-                step={2}
-                showTicks={false}
-                aria-label="Card spacing"
-                className="h-6 rounded-md"
+            </div>
+            <div className="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {BG_PRESETS.map((preset) => {
+                const active = currentBg === preset.value
+                return (
+                  <Tooltip key={preset.label}>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          onClick={() => setSpaceBg(spaceId, preset.value)}
+                          className={cn(
+                            "size-7 shrink-0 rounded-lg border-[1.5px] transition",
+                            active
+                              ? "border-primary ring-1 ring-primary/30"
+                              : "border-border/40 hover:border-border",
+                            !preset.value && "bg-background",
+                          )}
+                          style={preset.value ? { backgroundColor: preset.value } : undefined}
+                        />
+                      }
+                    />
+                    <TooltipContent>{preset.label}</TooltipContent>
+                  </Tooltip>
+                )
+              })}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <label className="relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border/60 bg-muted/40 hover:border-border">
+                <div
+                  className="size-4 rounded-sm"
+                  style={{ background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }}
+                />
+                <input
+                  type="color"
+                  value={currentBg || "#ffffff"}
+                  onChange={(e) => setSpaceBg(spaceId, e.target.value)}
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                />
+              </label>
+              <Input
+                value={currentBg}
+                onChange={(e) => setSpaceBg(spaceId, e.target.value)}
+                placeholder="#hex"
+                className="h-7 flex-1 rounded-lg border-border/60 bg-muted/20 font-mono text-[11px]"
               />
             </div>
-            <div className="flex-1">
-              <div className="mb-1 flex items-center justify-between">
-                <span className="text-[11px] font-medium text-muted-foreground">Radius</span>
-                <span className="font-mono text-[10px] text-muted-foreground">{currentRadius}</span>
+          </div>
+
+          <div className="rounded-2xl border border-border/70 bg-background/75 px-2.5 py-2.5 shadow-sm">
+            <div className="mb-2 text-[11px] font-medium text-muted-foreground">Layout</div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-muted/35 px-2 py-2">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-foreground/85">Spacing</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">{currentGap}</span>
+                </div>
+                <RangeSlider
+                  value={currentGap}
+                  onValueChange={(v) => setSpaceGap(spaceId, v)}
+                  min={0}
+                  max={40}
+                  step={2}
+                  showTicks={false}
+                  aria-label="Card spacing"
+                  className="h-7 rounded-lg bg-background/85"
+                />
               </div>
-              <RangeSlider
-                value={currentRadius}
-                onValueChange={(v) => setSpaceCardRadius(spaceId, v)}
-                min={0}
-                max={24}
-                step={2}
-                showTicks={false}
-                aria-label="Card radius"
-                className="h-6 rounded-md"
-              />
+              <div className="rounded-xl bg-muted/35 px-2 py-2">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-foreground/85">Radius</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">{currentRadius}</span>
+                </div>
+                <RangeSlider
+                  value={currentRadius}
+                  onValueChange={(v) => setSpaceCardRadius(spaceId, v)}
+                  min={0}
+                  max={24}
+                  step={2}
+                  showTicks={false}
+                  aria-label="Card radius"
+                  className="h-7 rounded-lg bg-background/85"
+                />
+              </div>
             </div>
           </div>
         </div>
