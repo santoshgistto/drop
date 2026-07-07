@@ -72,9 +72,47 @@
 .grid-stack-item > .ui-resizable-handle {
     opacity: 0;
     transition: opacity 140ms ease;
+    z-index: 10;
 }
 .grid-stack-item:hover > .ui-resizable-handle {
-    opacity: 0.4;
+    opacity: 0.5;
+}
+
+/* Pill indicators on resize handles */
+.grid-stack-item > .ui-resizable-handle::after {
+    content: "";
+    position: absolute;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.45;
+}
+/* Bottom edge */
+.grid-stack-item > .ui-resizable-s::after {
+    width: 32px;
+    height: 3px;
+    left: 50%;
+    bottom: 2px;
+    transform: translateX(-50%);
+}
+/* Right edge */
+.grid-stack-item > .ui-resizable-e::after {
+    width: 3px;
+    height: 32px;
+    top: 50%;
+    right: 2px;
+    transform: translateY(-50%);
+}
+/* Left edge */
+.grid-stack-item > .ui-resizable-w::after {
+    width: 3px;
+    height: 32px;
+    top: 50%;
+    left: 2px;
+    transform: translateY(-50%);
+}
+/* Corner handle — no pill */
+.grid-stack-item > .ui-resizable-se::after {
+    display: none;
 }
 
 

@@ -94,6 +94,7 @@ export function BentoBoard() {
         animate: true,
         disableDrag: !arrange,
         disableResize: !arrange,
+        resizable: { handles: "e,s,w,se" },
         minRow: 1,
         auto: false,
       },
