@@ -128,7 +128,7 @@ function useBoardHistoryShortcuts() {
         (el.tagName === "INPUT" ||
           el.tagName === "TEXTAREA" ||
           el.isContentEditable ||
-          el.closest(".duju-note-editor"))
+          el.closest(".drop-note-editor"))
       )
         return
       e.preventDefault()
@@ -211,7 +211,7 @@ function useUpdateToast() {
     if (!updates) return
     return updates.onDownloaded((info) => {
       toast("Update ready" + (info.version ? ` — ${info.version}` : ""), {
-        description: "Restart duju to finish installing.",
+        description: "Restart Drop to finish installing.",
         duration: Infinity,
         action: { label: "Restart", onClick: () => void updates.install() },
       })
@@ -291,7 +291,7 @@ export function App() {
             <rect x="1" y="11" width="8" height="10" rx="2.5" className="fill-primary opacity-35" />
             <rect x="11" y="15" width="10" height="6" rx="2.5" className="fill-foreground" />
           </svg>
-          <span className="font-display text-sm font-bold text-foreground">duju</span>
+          <span className="font-display text-sm font-bold text-foreground">Drop</span>
         </div>
       </div>
       <FocusedCard />

@@ -94,7 +94,7 @@ function MediaThumb({
   if (thumb) {
     return (
       <img
-        src={`duju://${thumb}`}
+        src={`drop://${thumb}`}
         alt=""
         draggable={false}
         className="block h-full w-full object-cover"
@@ -169,7 +169,7 @@ function ClipPane({
       }}
     >
       <img
-        src={`duju://${card.data.clip}?t=${card.data.clipTakenAt ?? ""}`}
+        src={`drop://${card.data.clip}?t=${card.data.clipTakenAt ?? ""}`}
         alt=""
         draggable={false}
         className="pointer-events-none h-full w-full object-cover"
@@ -388,7 +388,7 @@ export function CardView({ card }: { card: Card }) {
         <div className="flex items-center gap-2.5">
           {card.data.favicon ? (
             <img
-              src={`duju://${card.data.favicon}`}
+              src={`drop://${card.data.favicon}`}
               alt=""
               draggable={false}
               className="size-7 shrink-0 rounded-md border border-border/50 bg-white object-contain p-1"
@@ -539,7 +539,7 @@ export function CardView({ card }: { card: Card }) {
         </div>
         <div className="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 bg-card">
           <img
-            src={`duju://${card.data.preview}?t=${card.data.previewTakenAt ?? ""}`}
+            src={`drop://${card.data.preview}?t=${card.data.previewTakenAt ?? ""}`}
             alt=""
             draggable={false}
             className="h-full w-full object-cover object-top"

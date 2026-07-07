@@ -242,7 +242,7 @@ export const useBoard = create<BoardState>()(
       hydrated: false,
       needsVaultSetup: false,
       vaultPath: null,
-      vaultName: "duju",
+      vaultName: "Drop",
 
       hydrate: async () => {
         try {
@@ -286,7 +286,7 @@ export const useBoard = create<BoardState>()(
             return
           }
           // Web dev fallback (pnpm dev:web): plain localStorage snapshot.
-          const raw = localStorage.getItem("duju-vault")
+          const raw = localStorage.getItem("drop-vault")
           if (raw) {
             const { spaces, cards } = fromVaultSnapshot(JSON.parse(raw))
             if (spaces.length > 0) {
@@ -325,7 +325,7 @@ export const useBoard = create<BoardState>()(
             needsVaultSetup: false,
             hydrated: false,
             vaultPath: result.path,
-            vaultName: result.name ?? name ?? "duju",
+            vaultName: result.name ?? name ?? "Drop",
           })
           await get().hydrate()
           toast.success(
@@ -831,7 +831,7 @@ useBoard.subscribe((state, prev) => {
       })
     } else {
       try {
-        localStorage.setItem("duju-vault", JSON.stringify(snapshot))
+        localStorage.setItem("drop-vault", JSON.stringify(snapshot))
       } catch {
         /* storage full/unavailable — non-fatal in web dev */
       }

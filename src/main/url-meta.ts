@@ -13,7 +13,7 @@ import { getConfiguredRoot } from "./vault"
 export interface UrlMeta {
   title?: string
   description?: string
-  /** vault-relative favicon path, served via duju:// */
+  /** vault-relative favicon path, served via drop:// */
   favicon?: string
 }
 
@@ -52,7 +52,7 @@ const fetchWithTimeout = async (url: string, accept: string) => {
   try {
     return await net.fetch(url, {
       signal: ctrl.signal,
-      headers: { Accept: accept, "User-Agent": "duju/0.1 (+https://duju.directory)" },
+      headers: { Accept: accept, "User-Agent": "Drop/0.1" },
     })
   } finally {
     clearTimeout(t)

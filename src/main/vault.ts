@@ -15,8 +15,8 @@ import {
 /**
  * The vault is a plain folder the user owns:
  *
- *   ~/Documents/duju/
- *     duju.json                    app index: space list
+ *   ~/Documents/drop/
+ *     drop.json                    app index: space list
  *     spaces/<spaceId>/space.json  structure: cards + bento layout
  *     spaces/<spaceId>/notes/      one .md per note card (frontmatter + body)
  *     spaces/<spaceId>/prompts/    one .md per prompt card
@@ -31,7 +31,7 @@ import {
    Folders picked through the system dialog are TCC-blessed on macOS, so this
    also avoids silent permission failures when writing under ~/Documents. */
 
-const configPath = () => path.join(app.getPath("userData"), "duju-config.json")
+const configPath = () => path.join(app.getPath("userData"), "drop-config.json")
 
 export const getConfiguredRoot = (): string | null => {
   try {
@@ -47,18 +47,30 @@ const setConfiguredRoot = (root: string) => {
   fs.writeFileSync(configPath(), JSON.stringify({ vaultPath: root }, null, 2), "utf8")
 }
 
+const pickerDefaultPath = (mode: "create" | "open"): string => {
+  const configured = getConfiguredRoot()
+  if (configured && fs.existsSync(configured)) {
+    return mode === "create" ? path.dirname(configured) : configured
+  }
+
+  const documents = app.getPath("documents")
+  if (documents && fs.existsSync(documents)) return documents
+
+  return app.getPath("home")
+}
+
 const vaultRoot = (): string => {
   const root = getConfiguredRoot()
   if (!root) throw new Error("No vault location configured")
   return root
 }
 
-const hasVaultAt = (root: string) => fs.existsSync(path.join(root, "duju.json"))
+const hasVaultAt = (root: string) => fs.existsSync(path.join(root, "drop.json"))
 
-/** Folder-safe vault name: strip path separators and control chars, default "duju". */
+/** Folder-safe vault name: strip path separators and control chars, default "Drop". */
 const sanitizeVaultName = (name?: string) => {
   const cleaned = (name ?? "").replace(/[\/\\:\0]/g, "").trim()
-  return cleaned || "duju"
+  return cleaned || "Drop"
 }
 
 const ensureDir = (p: string) => fs.mkdirSync(p, { recursive: true })
@@ -110,7 +122,7 @@ const loadSpace = (root: string, spaceId: string): { cards: SerializedCard[]; co
 export const loadVault = (): VaultSnapshot | null => {
   const root = getConfiguredRoot()
   if (!root) return null
-  const index = readJson(path.join(root, "duju.json"), (raw) => vaultIndexSchema.parse(raw))
+  const index = readJson(path.join(root, "drop.json"), (raw) => vaultIndexSchema.parse(raw))
   if (!index) return null
 
   const spaces: VaultSpaceSnapshot[] = index.spaces.map((meta) => {
@@ -142,7 +154,7 @@ export const saveVault = (snapshot: VaultSnapshot): void => {
   for (const sub of ["vault/files", "vault/media", "vault/thumbs"]) ensureDir(path.join(root, sub))
 
   writeFileAtomic(
-    path.join(root, "duju.json"),
+    path.join(root, "drop.json"),
     JSON.stringify(
       {
         version: VAULT_VERSION,
@@ -214,13 +226,14 @@ export const registerVaultIpc = () => {
 
   /** Obsidian-style picker.
    *  mode "create": pick a parent folder; the vault is created at <parent>/<name>.
-   *  mode "open": pick a folder that already contains duju.json. */
+   *  mode "open": pick a folder that already contains drop.json. */
   ipcMain.handle("vault:choose", async (e, mode: "create" | "open", name?: string) => {
     const win = BrowserWindow.fromWebContents(e.sender) ?? undefined
     const result = await dialog.showOpenDialog(win!, {
       title:
-        mode === "create" ? "Choose where to keep your duju vault" : "Open an existing duju vault",
+        mode === "create" ? "Choose where to keep your Drop vault" : "Open an existing Drop vault",
       buttonLabel: mode === "create" ? "Create here" : "Open vault",
+      defaultPath: pickerDefaultPath(mode),
       properties: ["openDirectory", "createDirectory"],
     })
     if (result.canceled || !result.filePaths[0]) return null
@@ -228,7 +241,7 @@ export const registerVaultIpc = () => {
 
     if (mode === "open") {
       if (!hasVaultAt(picked)) {
-        return { path: picked, hasVault: false, error: "That folder doesn't contain a duju vault (no duju.json)." }
+        return { path: picked, hasVault: false, error: "That folder doesn't contain a Drop vault (no drop.json)." }
       }
       setConfiguredRoot(picked)
       return { path: picked, hasVault: true, name: path.basename(picked) }
@@ -259,8 +272,8 @@ export const registerVaultIpc = () => {
       fs.renameSync(root, next)
       setConfiguredRoot(next)
     }
-    // Persist the display name into duju.json.
-    const indexPath = path.join(next, "duju.json")
+    // Persist the display name into drop.json.
+    const indexPath = path.join(next, "drop.json")
     try {
       const index = JSON.parse(fs.readFileSync(indexPath, "utf8"))
       index.name = safeName

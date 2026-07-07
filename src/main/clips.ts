@@ -192,7 +192,7 @@ const pdfPreview = async (root: string, abs: string, cardId: string): Promise<st
   const rel = path.posix.join("vault", "clips", `${cardId}.png`)
   const out = path.join(root, rel)
   fs.mkdirSync(path.dirname(out), { recursive: true })
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duju-pdf-"))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "drop-pdf-"))
   try {
     // Quick Look thumbnailer: fast, first page, no chrome.
     await execFileP("qlmanage", ["-t", "-s", "1024", "-o", tmp, abs], { timeout: 15_000 })

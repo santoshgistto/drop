@@ -37,7 +37,7 @@ export function initMcpBridge(windowGetter: () => BrowserWindow | null) {
       pending.delete(payload.id)
       clearTimeout(p.timer)
       if (payload.ok) p.resolve(payload.data)
-      else p.reject(new Error(payload.error ?? "duju: operation failed"))
+      else p.reject(new Error(payload.error ?? "Drop: operation failed"))
     },
   )
 }
@@ -46,7 +46,7 @@ export function bridgeCall<T>(op: string, args: unknown): Promise<T> {
   const win = getWindow()
   if (!win || win.isDestroyed()) {
     const err: BridgeError = new Error(
-      "The duju window is not open. Open the duju app window and retry — MCP operations run through the live board.",
+      "The Drop window is not open. Open the Drop app window and retry — MCP operations run through the live board.",
     )
     err.code = "NO_WINDOW"
     return Promise.reject(err)
@@ -56,7 +56,7 @@ export function bridgeCall<T>(op: string, args: unknown): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id)
-      reject(new Error(`duju: '${op}' timed out after ${timeoutMs / 1000}s`))
+      reject(new Error(`Drop: '${op}' timed out after ${timeoutMs / 1000}s`))
     }, timeoutMs)
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer })
     win.webContents.send("mcp:request", { id, op, args })

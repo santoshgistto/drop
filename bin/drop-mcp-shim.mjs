@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * duju MCP stdio shim — bridges stdio clients (Claude Desktop) to the
- * Streamable HTTP endpoint the running duju app hosts on localhost.
+ * Drop MCP stdio shim — bridges stdio clients (Claude Desktop) to the
+ * Streamable HTTP endpoint the running Drop app hosts on localhost.
  *
- * Zero dependencies. Reads the endpoint from duju's discovery file:
- *   macOS: ~/Library/Application Support/duju/duju-mcp.json
- * Override with DUJU_MCP_FILE=/path/to/duju-mcp.json.
+ * Zero dependencies. Reads the endpoint from Drop's discovery file:
+ *   macOS: ~/Library/Application Support/drop/drop-mcp.json
+ * Override with DROP_MCP_FILE=/path/to/drop-mcp.json.
  *
  * MCP stdio framing is newline-delimited JSON; the app's endpoint is
  * stateless JSON, so this is a pure line -> POST -> line proxy.
@@ -16,8 +16,8 @@ import path from "node:path"
 import readline from "node:readline"
 
 const discoveryPath =
-  process.env.DUJU_MCP_FILE ??
-  path.join(os.homedir(), "Library", "Application Support", "duju", "duju-mcp.json")
+  process.env.DROP_MCP_FILE ??
+  path.join(os.homedir(), "Library", "Application Support", "drop", "drop-mcp.json")
 
 function loadDiscovery() {
   try {
@@ -26,7 +26,7 @@ function loadDiscovery() {
     return d
   } catch {
     process.stderr.write(
-      `duju-mcp: cannot read ${discoveryPath} — enable the MCP server in duju's Settings (Cmd+,) first.\n`,
+      `drop-mcp: cannot read ${discoveryPath} — enable the MCP server in Drop's Settings (Cmd+,) first.\n`,
     )
     process.exit(1)
   }
@@ -72,7 +72,7 @@ rl.on("line", async (line) => {
           id: msg.id,
           error: {
             code: -32000,
-            message: `duju unreachable at ${url} — launch duju and make sure the MCP server is enabled in Settings. (${err.message})`,
+            message: `drop unreachable at ${url} — launch Drop and make sure the MCP server is enabled in Settings. (${err.message})`,
           },
         }) + "\n",
       )

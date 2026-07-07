@@ -75,9 +75,9 @@ export function SettingsDialog() {
     }
   }
 
-  const shimPath = "/path/to/duju/bin/duju-mcp-shim.mjs" // packaged path lands with distribution work
+  const shimPath = "/path/to/drop/bin/drop-mcp-shim.mjs" // packaged path lands with distribution work
   const desktopConfig = JSON.stringify(
-    { mcpServers: { duju: { command: "node", args: [shimPath] } } },
+    { mcpServers: { drop: { command: "node", args: [shimPath] } } },
     null,
     2,
   )
@@ -87,7 +87,7 @@ export function SettingsDialog() {
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="font-display text-lg">Settings</DialogTitle>
-          <DialogDescription>duju preferences and integrations.</DialogDescription>
+          <DialogDescription>Drop preferences and integrations.</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-5 py-1">
@@ -118,18 +118,18 @@ export function SettingsDialog() {
                 <Row label="Endpoint" value={status.url} copyText={status.url} copyLabel="Endpoint" />
                 <Row
                   label="Claude Code"
-                  value={`claude mcp add --transport http duju ${status.url}`}
-                  copyText={`claude mcp add --transport http duju ${status.url}`}
+                  value={`claude mcp add --transport http drop ${status.url}`}
+                  copyText={`claude mcp add --transport http drop ${status.url}`}
                   copyLabel="Claude Code command"
                 />
                 <Row
                   label="Claude Desktop"
-                  value='"duju": { "command": "node", … }'
+                  value='"drop": { "command": "node", … }'
                   copyText={desktopConfig}
                   copyLabel="Claude Desktop config"
                 />
                 <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                  Clients only work while duju is running. The Desktop config points at the
+                  Clients only work while Drop is running. The Desktop config points at the
                   bundled stdio shim; paste it into claude_desktop_config.json.
                 </p>
               </div>

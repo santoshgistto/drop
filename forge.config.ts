@@ -11,7 +11,7 @@ import { AutoUnpackNativesPlugin } from "@electron-forge/plugin-auto-unpack-nati
 
 // ---- release plumbing (two-repo pattern: private code, public releases) ----
 const GITHUB_OWNER = "CHANGEME" // must match src/main/updater.ts
-const RELEASES_REPO = "duju-releases"
+const RELEASES_REPO = "drop-releases"
 
 // Signing is env-gated so `pnpm package` keeps working on any machine
 // without a Developer ID. CI (and your Mac, once the cert exists) sets:
@@ -24,8 +24,8 @@ const shouldSign = process.platform === "darwin" && !!process.env.APPLE_API_KEY
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    name: "duju directory",
-    executableName: "duju-directory",
+    name: "Drop",
+    executableName: "drop",
     icon: "./assets/icon", // .icns / .ico appended per-platform
     appBundleId: "sh.santosh.shoebox",
     appCategoryType: "public.app-category.productivity",
@@ -58,11 +58,11 @@ const config: ForgeConfig = {
     new MakerDeb({}),
   ],
  hooks: {
-  // Build duju-<version>-<arch>.dmg from the packaged .app using hdiutil
+  // Build drop-<version>-<arch>.dmg from the packaged .app using hdiutil
   // (first-party, zero native deps) and append it to makeResults so the
   // GitHub publisher uploads it alongside the ZIP.
   postMake: async (forgeConfig, makeResults) => {
-    const appName = (forgeConfig.packagerConfig.name as string) ?? "duju"
+    const appName = (forgeConfig.packagerConfig.name as string) ?? "drop"
 
     for (const result of makeResults) {
       if (result.platform !== "darwin") continue
@@ -86,12 +86,12 @@ const config: ForgeConfig = {
 
       const dmgDir = path.resolve(`out/make/dmg/${result.arch}`)
       fs.mkdirSync(dmgDir, { recursive: true })
-      const dmgPath = path.join(dmgDir, `duju-${version}-${result.arch}.dmg`)
+      const dmgPath = path.join(dmgDir, `drop-${version}-${result.arch}.dmg`)
       fs.rmSync(dmgPath, { force: true })
 
       execFileSync("hdiutil", [
         "create",
-        "-volname", "duju directory",
+        "-volname", "Drop",
         "-srcfolder", staging,
         "-ov",
         "-format", "ULFO",

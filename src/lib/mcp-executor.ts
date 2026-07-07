@@ -23,7 +23,7 @@ const resolveSpace = (a: Args): string => {
   )
   if (!hit)
     throw new Error(
-      `Unknown space "${want}". Valid spaces: ${s.spaces.map((sp) => sp.label).join(", ")} (use duju_list_spaces).`,
+      `Unknown space "${want}". Valid spaces: ${s.spaces.map((sp) => sp.label).join(", ")} (use drop_list_spaces).`,
     )
   return hit.id
 }
@@ -76,7 +76,7 @@ const whenHydrated = () =>
     if (useBoard.getState().hydrated) return resolve()
     const timer = setTimeout(() => {
       unsub()
-      reject(new Error("duju is still loading its vault — retry in a few seconds."))
+      reject(new Error("Drop is still loading its vault — retry in a few seconds."))
     }, 15_000)
     const unsub = useBoard.subscribe((s) => {
       if (s.hydrated) {
@@ -126,7 +126,7 @@ const ops: Record<string, (a: Args) => Promise<unknown> | unknown> = {
   read_card: (a) => {
     const id = str(a, "id")
     const card = useBoard.getState().cards.find((c) => c.id === id)
-    if (!card) throw new Error(`No card with id "${id}". Ids come from duju_search_cards.`)
+    if (!card) throw new Error(`No card with id "${id}". Ids come from drop_search_cards.`)
     return readCard(card)
   },
 

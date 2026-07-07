@@ -7,13 +7,13 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { registerTools } from "./tools"
 
 /**
- * duju's MCP endpoint, hosted inside the app (the app is the vault's single
+ * drop's MCP endpoint, hosted inside the app (the app is the vault's single
  * writer — see bridge.ts). Streamable HTTP, stateless JSON, loopback-only.
  *
  * OPT-IN: the server does not run unless the user enabled it in Settings.
  * The choice persists in the same file that serves as client discovery:
  *
- *   ~/Library/Application Support/duju/duju-mcp.json
+ *   ~/Library/Application Support/drop/drop-mcp.json
  *   { "enabled": bool, "port": 48752, "url": "..." }
  *
  * NO AUTH YET (deliberate v1 simplification): loopback binding is the only
@@ -21,8 +21,8 @@ import { registerTools } from "./tools"
  * auth comes back in a security pass before public release.
  *
  * (Deliberately NOT userData: dev app name is the package name, packaged
- * it's "duju" — a name-derived path would break client configs between the
- * two, so it's pinned to a stable "duju" folder.)
+ * it's "drop" — a name-derived path would break client configs between the
+ * two, so it's pinned to a stable "drop" folder.)
  */
 
 const DEFAULT_PORT = 48752
@@ -41,9 +41,9 @@ interface McpConfig {
 }
 
 const configPath = () => {
-  const dir = path.join(app.getPath("appData"), "duju")
+  const dir = path.join(app.getPath("appData"), "drop")
   fs.mkdirSync(dir, { recursive: true })
-  return path.join(dir, "duju-mcp.json")
+  return path.join(dir, "drop-mcp.json")
 }
 
 const readConfig = (): McpConfig => {
@@ -84,7 +84,7 @@ const listen = (server: http.Server, port: number) =>
 async function start(): Promise<McpStatus> {
   if (httpServer) return getStatus()
 
-  const mcp = new McpServer({ name: "duju-mcp-server", version: app.getVersion() })
+  const mcp = new McpServer({ name: "drop-mcp-server", version: app.getVersion() })
   registerTools(mcp)
 
   let boundPort = DEFAULT_PORT

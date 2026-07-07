@@ -6,50 +6,50 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ------------------------------------------------------------- duju tokens
+/* ------------------------------------------------------------- drop tokens
    Paper-desk surface, ink text, cobalt accent, one tint+edge pair per card
    type. Uses CSS vars for dark mode support. */
 @theme {
     --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif;
 
-    --color-paper: var(--duju-paper);
-    --color-ink: var(--duju-ink);
-    --color-ink-soft: var(--duju-ink-soft);
-    --color-mist: var(--duju-mist);
-    --color-hairline: var(--duju-hairline);
-    --color-cobalt: var(--duju-cobalt);
-    --color-cobalt-soft: var(--duju-cobalt-soft);
+    --color-paper: var(--drop-paper);
+    --color-ink: var(--drop-ink);
+    --color-ink-soft: var(--drop-ink-soft);
+    --color-mist: var(--drop-mist);
+    --color-hairline: var(--drop-hairline);
+    --color-cobalt: var(--drop-cobalt);
+    --color-cobalt-soft: var(--drop-cobalt-soft);
 
-    --color-tint-url: var(--duju-tint-url);
-    --color-edge-url: var(--duju-edge-url);
-    --color-tint-note: var(--duju-tint-note);
-    --color-edge-note: var(--duju-edge-note);
-    --color-tint-prompt: var(--duju-tint-prompt);
-    --color-edge-prompt: var(--duju-edge-prompt);
-    --color-tint-file: var(--duju-tint-file);
-    --color-edge-file: var(--duju-edge-file);
-    --color-tint-media: var(--duju-tint-media);
-    --color-edge-media: var(--duju-edge-media);
-    --color-tint-folder: var(--duju-tint-folder);
-    --color-edge-folder: var(--duju-edge-folder);
+    --color-tint-url: var(--drop-tint-url);
+    --color-edge-url: var(--drop-edge-url);
+    --color-tint-note: var(--drop-tint-note);
+    --color-edge-note: var(--drop-edge-note);
+    --color-tint-prompt: var(--drop-tint-prompt);
+    --color-edge-prompt: var(--drop-edge-prompt);
+    --color-tint-file: var(--drop-tint-file);
+    --color-edge-file: var(--drop-edge-file);
+    --color-tint-media: var(--drop-tint-media);
+    --color-edge-media: var(--drop-edge-media);
+    --color-tint-folder: var(--drop-tint-folder);
+    --color-edge-folder: var(--drop-edge-folder);
 
     /* Dark editor chrome (focused note/prompt view) */
-    --color-editor-bg: var(--duju-editor-bg);
-    --color-editor-surface: var(--duju-editor-surface);
-    --color-editor-surface-low: var(--duju-editor-surface-low);
-    --color-editor-border: var(--duju-editor-border);
-    --color-editor-border-subtle: var(--duju-editor-border-subtle);
-    --color-editor-text: var(--duju-editor-text);
-    --color-editor-text-muted: var(--duju-editor-text-muted);
-    --color-editor-text-faint: var(--duju-editor-text-faint);
-    --color-editor-accent: var(--duju-editor-accent);
-    --color-editor-accent-soft: var(--duju-editor-accent-soft);
+    --color-editor-bg: var(--drop-editor-bg);
+    --color-editor-surface: var(--drop-editor-surface);
+    --color-editor-surface-low: var(--drop-editor-surface-low);
+    --color-editor-border: var(--drop-editor-border);
+    --color-editor-border-subtle: var(--drop-editor-border-subtle);
+    --color-editor-text: var(--drop-editor-text);
+    --color-editor-text-muted: var(--drop-editor-text-muted);
+    --color-editor-text-faint: var(--drop-editor-text-faint);
+    --color-editor-accent: var(--drop-editor-accent);
+    --color-editor-accent-soft: var(--drop-editor-accent-soft);
 
     /* Overlay chrome (media/file/clip viewers) */
-    --color-overlay-bg: var(--duju-overlay-bg);
-    --color-overlay-text: var(--duju-overlay-text);
-    --color-overlay-text-muted: var(--duju-overlay-text-muted);
-    --color-overlay-btn: var(--duju-overlay-btn);
+    --color-overlay-bg: var(--drop-overlay-bg);
+    --color-overlay-text: var(--drop-overlay-text);
+    --color-overlay-text-muted: var(--drop-overlay-text-muted);
+    --color-overlay-btn: var(--drop-overlay-btn);
 }
 
 /* Gridstack overrides */
@@ -160,41 +160,41 @@
 }
 
 :root {
-    --duju-paper: #F4F3EE;
-    --duju-ink: #22211C;
-    --duju-ink-soft: #5C594E;
-    --duju-mist: #8B8779;
-    --duju-hairline: #E5E3D9;
-    --duju-cobalt: #2E49E6;
-    --duju-cobalt-soft: #EBEEFF;
-    --duju-tint-url: #EEF3FF;
-    --duju-edge-url: #C7D6FF;
-    --duju-tint-note: #FFF7E3;
-    --duju-edge-note: #F0DFA8;
-    --duju-tint-prompt: #F4EEFF;
-    --duju-edge-prompt: #DCCBFA;
-    --duju-tint-file: #F0EFEA;
-    --duju-edge-file: #DBD9CF;
-    --duju-tint-media: #E8F0EA;
-    --duju-edge-media: #C3D9C9;
-    --duju-tint-folder: #FDF0E2;
-    --duju-edge-folder: #EFCFA4;
+    --drop-paper: #F4F3EE;
+    --drop-ink: #22211C;
+    --drop-ink-soft: #5C594E;
+    --drop-mist: #8B8779;
+    --drop-hairline: #E5E3D9;
+    --drop-cobalt: #2E49E6;
+    --drop-cobalt-soft: #EBEEFF;
+    --drop-tint-url: #EEF3FF;
+    --drop-edge-url: #C7D6FF;
+    --drop-tint-note: #FFF7E3;
+    --drop-edge-note: #F0DFA8;
+    --drop-tint-prompt: #F4EEFF;
+    --drop-edge-prompt: #DCCBFA;
+    --drop-tint-file: #F0EFEA;
+    --drop-edge-file: #DBD9CF;
+    --drop-tint-media: #E8F0EA;
+    --drop-edge-media: #C3D9C9;
+    --drop-tint-folder: #FDF0E2;
+    --drop-edge-folder: #EFCFA4;
 
-    --duju-editor-bg: #141416;
-    --duju-editor-surface: #1e1e22;
-    --duju-editor-surface-low: #27272a;
-    --duju-editor-border: #3f3f46;
-    --duju-editor-border-subtle: #27272a;
-    --duju-editor-text: #e4e4e7;
-    --duju-editor-text-muted: #a1a1aa;
-    --duju-editor-text-faint: #71717a;
-    --duju-editor-accent: #a78bfa;
-    --duju-editor-accent-soft: #c4b5fd;
+    --drop-editor-bg: #141416;
+    --drop-editor-surface: #1e1e22;
+    --drop-editor-surface-low: #27272a;
+    --drop-editor-border: #3f3f46;
+    --drop-editor-border-subtle: #27272a;
+    --drop-editor-text: #e4e4e7;
+    --drop-editor-text-muted: #a1a1aa;
+    --drop-editor-text-faint: #71717a;
+    --drop-editor-accent: #a78bfa;
+    --drop-editor-accent-soft: #c4b5fd;
 
-    --duju-overlay-bg: rgba(0,0,0,0.92);
-    --duju-overlay-text: rgba(255,255,255,0.9);
-    --duju-overlay-text-muted: rgba(255,255,255,0.5);
-    --duju-overlay-btn: rgba(255,255,255,0.1);
+    --drop-overlay-bg: rgba(0,0,0,0.92);
+    --drop-overlay-text: rgba(255,255,255,0.9);
+    --drop-overlay-text-muted: rgba(255,255,255,0.5);
+    --drop-overlay-btn: rgba(255,255,255,0.1);
 
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
@@ -231,25 +231,25 @@
 }
 
 .dark {
-    --duju-paper: #1a1a1a;
-    --duju-ink: #e8e6e1;
-    --duju-ink-soft: #b5b0a6;
-    --duju-mist: #8b8779;
-    --duju-hairline: #2e2d2a;
-    --duju-cobalt: #6b82f7;
-    --duju-cobalt-soft: #1e2254;
-    --duju-tint-url: #1a2240;
-    --duju-edge-url: #2a3a6b;
-    --duju-tint-note: #2a2418;
-    --duju-edge-note: #4a3f24;
-    --duju-tint-prompt: #221a30;
-    --duju-edge-prompt: #3d2d5e;
-    --duju-tint-file: #222220;
-    --duju-edge-file: #3a3a35;
-    --duju-tint-media: #1a2420;
-    --duju-edge-media: #2a3e32;
-    --duju-tint-folder: #2a2218;
-    --duju-edge-folder: #4a3820;
+    --drop-paper: #1a1a1a;
+    --drop-ink: #e8e6e1;
+    --drop-ink-soft: #b5b0a6;
+    --drop-mist: #8b8779;
+    --drop-hairline: #2e2d2a;
+    --drop-cobalt: #6b82f7;
+    --drop-cobalt-soft: #1e2254;
+    --drop-tint-url: #1a2240;
+    --drop-edge-url: #2a3a6b;
+    --drop-tint-note: #2a2418;
+    --drop-edge-note: #4a3f24;
+    --drop-tint-prompt: #221a30;
+    --drop-edge-prompt: #3d2d5e;
+    --drop-tint-file: #222220;
+    --drop-edge-file: #3a3a35;
+    --drop-tint-media: #1a2420;
+    --drop-edge-media: #2a3e32;
+    --drop-tint-folder: #2a2218;
+    --drop-edge-folder: #4a3820;
 
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
@@ -296,10 +296,10 @@
     }
 }
 /* Capture landing marker: two soft rings so the eye finds the new card. */
-.duju-pulse {
-  animation: duju-pulse 0.8s ease-out 2;
+.drop-pulse {
+  animation: drop-pulse 0.8s ease-out 2;
 }
-@keyframes duju-pulse {
+@keyframes drop-pulse {
   0% {
     box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 45%, transparent);
   }

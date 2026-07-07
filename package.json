@@ -1,5 +1,5 @@
 {
-  "name": "duju-directoy-app",
+  "name": "drop-app",
   "private": true,
   "version": "0.0.1",
   "main": ".vite/build/main.js",

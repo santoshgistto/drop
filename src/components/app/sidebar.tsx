@@ -16,8 +16,7 @@ function Logo() {
         <rect x="11" y="15" width="10" height="6" rx="2.5" className="fill-foreground" />
       </svg>
       <div>
-        <div className="font-display text-[15px] leading-none font-bold text-foreground">duju</div>
-        <div className="text-[10px] tracking-wider text-muted-foreground">.directory</div>
+        <div className="font-display text-[15px] leading-none font-bold text-foreground">Drop</div>
       </div>
     </div>
   )

@@ -9,7 +9,7 @@ import { useBoard } from "@/store/board"
  *  folder the user owns — visible, greppable, Obsidian-openable. */
 export function VaultSetup() {
   const chooseVault = useBoard((s) => s.chooseVault)
-  const [name, setName] = useState("duju")
+  const [name, setName] = useState("Drop")
 
   return (
     <div className="flex h-svh items-center justify-center bg-paper px-6">
@@ -22,7 +22,7 @@ export function VaultSetup() {
             <rect x="11" y="15" width="10" height="6" rx="2.5" className="fill-foreground" />
           </svg>
           <div>
-            <div className="font-display text-2xl font-bold text-foreground">duju.directory</div>
+            <div className="font-display text-2xl font-bold text-foreground">Drop</div>
             <div className="mt-1 text-[13px] text-muted-foreground">
               Your cards live in a folder you own — plain markdown and JSON, readable anywhere.
             </div>
@@ -65,7 +65,7 @@ export function VaultSetup() {
                 Open an existing vault
               </div>
               <div className="mt-0.5 text-[12.5px] text-muted-foreground">
-                Choose a folder that already contains a duju vault.
+                Choose a folder that already contains a Drop vault.
               </div>
             </div>
             <Button variant="outline" className="shrink-0" onClick={() => void chooseVault("open")}>

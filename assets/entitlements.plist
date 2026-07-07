@@ -3,7 +3,7 @@
 <plist version="1.0">
   <!-- Minimal set for a hardened-runtime Electron app: V8 needs JIT.
        No app sandbox, so file/network access is governed by normal TCC
-       (the vault picker's user-selected access covers duju's needs). -->
+       (the vault picker's user-selected access covers drop's needs). -->
   <dict>
     <key>com.apple.security.cs.allow-jit</key>
     <true/>

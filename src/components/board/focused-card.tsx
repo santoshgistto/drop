@@ -99,9 +99,9 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
   }, [index, siblings, setFocused])
 
   const src = card.data.vaultPath
-    ? `duju://${card.data.vaultPath}`
+    ? `drop://${card.data.vaultPath}`
     : card.data.thumb
-      ? `duju://${card.data.thumb}`
+      ? `drop://${card.data.thumb}`
       : null
 
   /* ---- reframe mode: drag a frame (the card's exact tile aspect) over the
@@ -403,7 +403,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
 
 const CODE_EXTS = ["txt", "md", "csv", "js", "jsx", "ts", "tsx", "css", "json"]
 
-/** Read-only source pane for code/text files: fetched over duju://, rendered
+/** Read-only source pane for code/text files: fetched over drop://, rendered
  *  with line numbers on the viewer's dark chrome. Never executed. */
 function CodePane({ vaultPath }: { vaultPath: string }) {
   const [text, setText] = useState<string | null>(null)
@@ -411,7 +411,7 @@ function CodePane({ vaultPath }: { vaultPath: string }) {
 
   useEffect(() => {
     let alive = true
-    fetch(`duju://${vaultPath}`)
+    fetch(`drop://${vaultPath}`)
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
       .then((t) => alive && setText(t.length > 500_000 ? `${t.slice(0, 500_000)}\n… (truncated)` : t))
       .catch(() => alive && setErr(true))
@@ -483,13 +483,13 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
         <div className="min-h-0 flex-1 px-6 pb-6">
           {isPdf ? (
             <iframe
-              src={`duju://${card.data.vaultPath}`}
+              src={`drop://${card.data.vaultPath}`}
               title={card.title}
               className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
             />
           ) : isHtml ? (
             <iframe
-              src={`duju://${card.data.vaultPath}`}
+              src={`drop://${card.data.vaultPath}`}
               title={card.title}
               sandbox="allow-scripts"
               className="h-full w-full rounded-lg border-0 bg-white shadow-2xl"
@@ -707,7 +707,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
       >
         {card.data.clip ? (
           <img
-            src={`duju://${card.data.clip}?t=${card.data.clipTakenAt ?? ""}`}
+            src={`drop://${card.data.clip}?t=${card.data.clipTakenAt ?? ""}`}
             alt={card.title}
             draggable={false}
             className={cn(

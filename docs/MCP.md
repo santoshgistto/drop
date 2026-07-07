@@ -1,6 +1,6 @@
-# duju MCP
+# Drop MCP
 
-The duju app hosts an MCP server (Streamable HTTP, loopback-only) so Claude Desktop / Claude Code can read the directory and capture
+The Drop app hosts an MCP server (Streamable HTTP, loopback-only) so Claude Desktop / Claude Code can read the directory and capture
 into it. **The app must be running** — every operation executes through the
 live board (single-writer vault), so cards appear on screen as Claude files
 them.
@@ -13,7 +13,7 @@ Claude Code command, and Claude Desktop config.
 When enabled, the app writes a discovery file:
 
 ```
-~/Library/Application Support/duju/duju-mcp.json
+~/Library/Application Support/drop/drop-mcp.json
 → { "enabled": true, "port": 48752, "url": "http://127.0.0.1:48752/mcp" }
 ```
 
@@ -22,7 +22,7 @@ The port prefers 48752.
 ## Claude Code
 
 ```sh
-claude mcp add --transport http duju http://127.0.0.1:48752/mcp
+claude mcp add --transport http drop http://127.0.0.1:48752/mcp
 ```
 
 ## Claude Desktop
@@ -33,9 +33,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "duju": {
+    "drop": {
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/duju/bin/duju-mcp-shim.mjs"]
+      "args": ["/ABSOLUTE/PATH/TO/drop/bin/drop-mcp-shim.mjs"]
     }
   }
 }
@@ -45,17 +45,17 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 | tool | what |
 |---|---|
-| `duju_list_spaces` | spaces + card counts |
-| `duju_search_cards` | text search across titles/bodies/urls/tags, filter by type/space |
-| `duju_read_card` | full content of one card |
-| `duju_capture_url` | URL card with metadata + full-page snapshot (the real pipeline) |
-| `duju_create_note` | markdown note, supports `[[card-id\|Label]]` wikilinks |
-| `duju_create_prompt` | prompt card with tags |
-| `duju_import_file` | copy a local file into the vault as a card |
-| `duju_style_space` | restyle a space: background color, card gap, corner radius (cosmetic, reversible) |
+| `drop_list_spaces` | spaces + card counts |
+| `drop_search_cards` | text search across titles/bodies/urls/tags, filter by type/space |
+| `drop_read_card` | full content of one card |
+| `drop_capture_url` | URL card with metadata + full-page snapshot (the real pipeline) |
+| `drop_create_note` | markdown note, supports `[[card-id\|Label]]` wikilinks |
+| `drop_create_prompt` | prompt card with tags |
+| `drop_import_file` | copy a local file into the vault as a card |
+| `drop_style_space` | restyle a space: background color, card gap, corner radius (cosmetic, reversible) |
 
 All creation tools take an optional `space` (label or id); placement on the
-grid is always duju's own occupancy scan.
+grid is always Drop's own occupancy scan.
 
 ## Security model (v1 — intentionally minimal)
 
@@ -69,7 +69,7 @@ grid is always duju's own occupancy scan.
 ## Testing
 
 ```sh
-npx @modelcontextprotocol/inspector node bin/duju-mcp-shim.mjs
+npx @modelcontextprotocol/inspector node bin/drop-mcp-shim.mjs
 ```
 
 with the app running, or point the Inspector's HTTP transport at the URL

@@ -10,10 +10,10 @@ import { initUpdater } from "./updater"
 import { initMcpBridge } from "./mcp/bridge"
 import { initMcp } from "./mcp/server"
 
-// duju:// serves files from inside the vault (media thumbnails etc.) to the
+// drop:// serves files from inside the vault (media thumbnails etc.) to the
 // renderer without disabling webSecurity. Must be declared before app.ready.
 protocol.registerSchemesAsPrivileged([
-  { scheme: "duju", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  { scheme: "drop", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ])
 
 let mainWindow: BrowserWindow | null = null
@@ -94,8 +94,8 @@ ipcMain.handle("fs:readDirectory", async (_e, dirPath: string) => {
 })
 
 app.on("ready", () => {
-  // Serve vault files at duju://vault/<relative-path>, containment-checked.
-  protocol.handle("duju", async (request) => {
+  // Serve vault files at drop://vault/<relative-path>, containment-checked.
+  protocol.handle("drop", async (request) => {
     const root = getConfiguredRoot()
     if (!root) return new Response("no vault", { status: 404 })
     const url = new URL(request.url)

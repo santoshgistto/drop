@@ -1,6 +1,6 @@
-# Releasing duju
+# Releasing Drop
 
-Architecture: **private code repo, public `duju-releases` repo holding only
+Architecture: **private code repo, public `drop-releases` repo holding only
 release artifacts.** DMG is the first-install path; Squirrel.Mac auto-updates
 from the ZIP via Electron's free `update.electronjs.org`, which reads the
 public releases repo. No servers.
@@ -25,7 +25,7 @@ public releases repo. No servers.
      issuer UUID (shown on the same page) → `APPLE_API_ISSUER`.
 
 4. **Public releases repo**
-   - Create public repo `duju-releases` (README only is fine).
+   - Create public repo `drop-releases` (README only is fine).
    - Fine-grained PAT scoped to it with **Contents: read/write** →
      secret `RELEASES_TOKEN` in the private repo.
 
@@ -46,7 +46,7 @@ git push && git push origin v0.1.0
 ```
 
 CI builds arm64 + x64, signs, notarizes, and creates a **draft** release on
-`duju-releases` with DMG + ZIP per arch.
+`drop-releases` with DMG + ZIP per arch.
 
 ```
 # 3. sanity-check the draft's artifacts, then click Publish on GitHub.

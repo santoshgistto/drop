@@ -31,7 +31,7 @@ const chipDecorations = (doc: import("@milkdown/kit/prose/model").Node): Decorat
       const target = cards.find((c) => c.id === m[1].trim())
       decorations.push(
         Decoration.inline(from, to, {
-          class: target ? "duju-wikilink" : "duju-wikilink duju-wikilink-dead",
+          class: target ? "drop-wikilink" : "drop-wikilink drop-wikilink-dead",
           "data-card-id": m[1].trim(),
         }),
       )
@@ -40,7 +40,7 @@ const chipDecorations = (doc: import("@milkdown/kit/prose/model").Node): Decorat
   return DecorationSet.create(doc, decorations)
 }
 
-const REFRESH_META = "duju-wikilink-refresh"
+const REFRESH_META = "drop-wikilink-refresh"
 
 /** Cheap identity for "did any card's existence or title change" — chips
  *  resolve id -> title/aliveness, so grid moves etc. must not cause churn. */
@@ -50,7 +50,7 @@ const cardSignature = (cards: { id: string; title: string }[]) =>
 const wikilinkChips = $prose(
   () =>
     new Plugin({
-      key: new PluginKey("duju-wikilink-chips"),
+      key: new PluginKey("drop-wikilink-chips"),
       state: {
         init: (_, state) => chipDecorations(state.doc),
         apply: (tr, old) =>
@@ -108,7 +108,7 @@ class WikiSuggest {
   constructor(view: EditorView) {
     this.view = view
     this.el = document.createElement("div")
-    this.el.className = "duju-wikisuggest"
+    this.el.className = "drop-wikisuggest"
     this.el.style.display = "none"
     document.body.appendChild(this.el)
   }
@@ -150,8 +150,8 @@ class WikiSuggest {
     this.items.forEach((item, i) => {
       const row = document.createElement("button")
       row.type = "button"
-      row.className = `duju-wikisuggest-item${i === this.selected ? " is-selected" : ""}`
-      row.innerHTML = `<span class="duju-wikisuggest-type">${item.type}</span><span>${item.title
+      row.className = `drop-wikisuggest-item${i === this.selected ? " is-selected" : ""}`
+      row.innerHTML = `<span class="drop-wikisuggest-type">${item.type}</span><span>${item.title
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")}</span>`
       row.addEventListener("pointerdown", (e) => {
@@ -223,7 +223,7 @@ class WikiSuggest {
 const wikilinkAutocomplete = $prose(() => {
   let suggest: WikiSuggest | null = null
   return new Plugin({
-    key: new PluginKey("duju-wikilink-suggest"),
+    key: new PluginKey("drop-wikilink-suggest"),
     view: (view) => {
       suggest = new WikiSuggest(view)
       return {

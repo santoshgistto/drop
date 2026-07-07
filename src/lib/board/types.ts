@@ -15,9 +15,9 @@ export interface UrlData {
   note?: string
   /** fetched og/meta description */
   description?: string
-  /** vault-relative favicon path, served via duju:// */
+  /** vault-relative favicon path, served via drop:// */
   favicon?: string
-  /** vault-relative page snapshot (vault/clips/<id>.png), served via duju:// */
+  /** vault-relative page snapshot (vault/clips/<id>.png), served via drop:// */
   clip?: string
   /** which part of the (full-page) clip the card face shows: 0 = top, 100 = bottom */
   clipFocus?: number
@@ -36,7 +36,7 @@ export interface FileData {
   vaultPath: string
   ext: string
   sizeLabel: string
-  /** Vault-relative rendered snapshot (html files), served via duju://. */
+  /** Vault-relative rendered snapshot (html files), served via drop://. */
   preview?: string
   /** ISO timestamp of the preview — doubles as a cache-buster. */
   previewTakenAt?: string
@@ -47,7 +47,7 @@ export interface MediaData {
   hue: number
   /** Vault-relative path of the imported original (vault/media/…). */
   vaultPath?: string
-  /** Vault-relative thumbnail path (vault/thumbs/<id>.png), served via duju://. */
+  /** Vault-relative thumbnail path (vault/thumbs/<id>.png), served via drop://. */
   thumb?: string
   width?: number
   height?: number

@@ -74,5 +74,5 @@ export function NoteEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardId])
 
-  return <div ref={rootRef} className="duju-note-editor min-h-80 w-full flex-1" />
+  return <div ref={rootRef} className="drop-note-editor min-h-80 w-full flex-1" />
 }

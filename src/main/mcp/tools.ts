@@ -41,11 +41,11 @@ const space = z
 
 export function registerTools(server: McpServer) {
   server.registerTool(
-    "duju_list_spaces",
+    "drop_list_spaces",
     {
-      title: "List duju spaces",
+      title: "List Drop spaces",
       description:
-        "List all spaces (bento boards) in the duju vault with their card counts. Use this first to learn valid space names for other tools.",
+        "List all spaces (bento boards) in the Drop vault with their card counts. Use this first to learn valid space names for other tools.",
       inputSchema: {},
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -59,11 +59,11 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
-    "duju_search_cards",
+    "drop_search_cards",
     {
-      title: "Search duju cards",
+      title: "Search Drop cards",
       description:
-        "Search cards across all spaces by text (matches titles, note/prompt bodies, URLs, domains, tags). Returns compact results with ids for duju_read_card. Empty query lists everything, newest first.",
+        "Search cards across all spaces by text (matches titles, note/prompt bodies, URLs, domains, tags). Returns compact results with ids for drop_read_card. Empty query lists everything, newest first.",
       inputSchema: {
         query: z.string().optional().describe("Text to match. Omit or empty to list all cards."),
         type: z
@@ -85,11 +85,11 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
-    "duju_read_card",
+    "drop_read_card",
     {
-      title: "Read a duju card",
+      title: "Read a Drop card",
       description:
-        "Read one card in full by id (from duju_search_cards): note/prompt markdown, URL metadata and snapshot status, or file/media/folder details.",
+        "Read one card in full by id (from drop_search_cards): note/prompt markdown, URL metadata and snapshot status, or file/media/folder details.",
       inputSchema: { id: z.string().describe("Card id.") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -103,11 +103,11 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
-    "duju_capture_url",
+    "drop_capture_url",
     {
-      title: "Capture a URL into duju",
+      title: "Capture a URL into Drop",
       description:
-        "Save a link as a URL card. Runs duju's full capture pipeline: fetches title/description/favicon and takes a full-page snapshot (may take up to ~1 minute for heavy pages). The card appears on the board immediately.",
+        "Save a link as a URL card. Runs Drop's full capture pipeline: fetches title/description/favicon and takes a full-page snapshot (may take up to ~1 minute for heavy pages). The card appears on the board immediately.",
       inputSchema: {
         url: z.string().url().describe("Absolute http(s) URL to capture."),
         space,
@@ -124,11 +124,11 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
-    "duju_create_note",
+    "drop_create_note",
     {
-      title: "Create a duju note",
+      title: "Create a Drop note",
       description:
-        "Create a markdown note card. Supports [[card-id|Label]] wikilinks to reference other cards (get ids via duju_search_cards).",
+        "Create a markdown note card. Supports [[card-id|Label]] wikilinks to reference other cards (get ids via drop_search_cards).",
       inputSchema: {
         markdown: z.string().min(1).describe("Note body, markdown."),
         title: z.string().optional().describe("Card title. Derived from first line if omitted."),
@@ -146,11 +146,11 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
-    "duju_create_prompt",
+    "drop_create_prompt",
     {
-      title: "Create a duju prompt card",
+      title: "Create a Drop prompt card",
       description:
-        "Save a reusable prompt as a prompt card (duju is a personal directory; prompt cards are how prompts are collected and reused).",
+        "Save a reusable prompt as a prompt card (Drop is a personal directory; prompt cards are how prompts are collected and reused).",
       inputSchema: {
         content: z.string().min(1).describe("The prompt text."),
         title: z.string().optional().describe("Card title."),
@@ -169,9 +169,9 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
-    "duju_style_space",
+    "drop_style_space",
     {
-      title: "Style a duju space",
+      title: "Style a Drop space",
       description:
         "Change a space's visual design: background color, card spacing (gap), and card corner radius. Purely cosmetic and fully reversible — content and layout are untouched. Provide at least one property.",
       inputSchema: {
@@ -215,11 +215,11 @@ export function registerTools(server: McpServer) {
   )
 
   server.registerTool(
-    "duju_import_file",
+    "drop_import_file",
     {
-      title: "Import a file into duju",
+      title: "Import a file into Drop",
       description:
-        "Copy a file from an absolute path on this Mac into the duju vault as a file/media card (images, txt, md, pdf, csv). The vault keeps its own copy.",
+        "Copy a file from an absolute path on this Mac into the Drop vault as a file/media card (images, txt, md, pdf, csv). The vault keeps its own copy.",
       inputSchema: {
         path: z.string().describe("Absolute path to the file, e.g. /Users/me/Desktop/chart.png"),
         space,

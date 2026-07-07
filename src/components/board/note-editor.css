@@ -1,23 +1,23 @@
-/* Milkdown dark theme — uses duju editor tokens from index.css.
-   Scoped under .duju-note-editor so the frame theme's chrome
+/* Milkdown dark theme — uses drop editor tokens from index.css.
+   Scoped under .drop-note-editor so the frame theme's chrome
    disappears into the focused view. */
 
-.duju-note-editor .milkdown {
+.drop-note-editor .milkdown {
   --crepe-color-background: transparent;
-  --crepe-color-on-background: var(--duju-editor-text);
-  --crepe-color-surface: var(--duju-editor-surface);
-  --crepe-color-surface-low: var(--duju-editor-surface-low);
-  --crepe-color-on-surface: var(--duju-editor-text);
-  --crepe-color-on-surface-variant: var(--duju-editor-text-muted);
-  --crepe-color-outline: var(--duju-editor-border);
-  --crepe-color-primary: var(--duju-editor-accent);
-  --crepe-color-secondary: var(--duju-editor-surface-low);
-  --crepe-color-on-secondary: var(--duju-editor-text);
-  --crepe-color-inline-code: var(--duju-editor-accent-soft);
+  --crepe-color-on-background: var(--drop-editor-text);
+  --crepe-color-surface: var(--drop-editor-surface);
+  --crepe-color-surface-low: var(--drop-editor-surface-low);
+  --crepe-color-on-surface: var(--drop-editor-text);
+  --crepe-color-on-surface-variant: var(--drop-editor-text-muted);
+  --crepe-color-outline: var(--drop-editor-border);
+  --crepe-color-primary: var(--drop-editor-accent);
+  --crepe-color-secondary: var(--drop-editor-surface-low);
+  --crepe-color-on-secondary: var(--drop-editor-text);
+  --crepe-color-inline-code: var(--drop-editor-accent-soft);
   --crepe-color-error: #f87171;
-  --crepe-color-hover: var(--duju-editor-surface-low);
-  --crepe-color-selected: color-mix(in oklab, var(--duju-editor-accent) 15%, transparent);
-  --crepe-color-inline-area: var(--duju-editor-surface-low);
+  --crepe-color-hover: var(--drop-editor-surface-low);
+  --crepe-color-selected: color-mix(in oklab, var(--drop-editor-accent) 15%, transparent);
+  --crepe-color-inline-area: var(--drop-editor-surface-low);
 
   --crepe-font-title: var(--font-display, inherit);
   --crepe-font-default: inherit;
@@ -30,137 +30,137 @@
   padding: 0;
 }
 
-.duju-note-editor .milkdown .ProseMirror {
+.drop-note-editor .milkdown .ProseMirror {
   padding: 0 0 4rem 0;
   font-size: 14.5px;
   line-height: 1.72;
-  color: color-mix(in oklab, var(--duju-editor-text) 88%, transparent);
+  color: color-mix(in oklab, var(--drop-editor-text) 88%, transparent);
 }
 
-.duju-note-editor .milkdown .ProseMirror-focused {
-  --prosemirror-virtual-cursor-color: var(--duju-editor-text);
+.drop-note-editor .milkdown .ProseMirror-focused {
+  --prosemirror-virtual-cursor-color: var(--drop-editor-text);
 }
 
-.duju-note-editor .milkdown .ProseMirror:not(.virtual-cursor-enabled) {
-  caret-color: var(--duju-editor-text);
+.drop-note-editor .milkdown .ProseMirror:not(.virtual-cursor-enabled) {
+  caret-color: var(--drop-editor-text);
 }
 
-.duju-note-editor .milkdown .ProseMirror ::selection,
-.duju-note-editor .milkdown .ProseMirror::selection {
-  background: color-mix(in oklab, var(--duju-editor-accent) 20%, transparent);
+.drop-note-editor .milkdown .ProseMirror ::selection,
+.drop-note-editor .milkdown .ProseMirror::selection {
+  background: color-mix(in oklab, var(--drop-editor-accent) 20%, transparent);
 }
 
-.duju-note-editor .milkdown .ProseMirror:focus {
+.drop-note-editor .milkdown .ProseMirror:focus {
   outline: none;
 }
 
-.duju-note-editor .milkdown .ProseMirror h1,
-.duju-note-editor .milkdown .ProseMirror h2,
-.duju-note-editor .milkdown .ProseMirror h3,
-.duju-note-editor .milkdown .ProseMirror h4 {
+.drop-note-editor .milkdown .ProseMirror h1,
+.drop-note-editor .milkdown .ProseMirror h2,
+.drop-note-editor .milkdown .ProseMirror h3,
+.drop-note-editor .milkdown .ProseMirror h4 {
   font-family: var(--font-display, inherit);
   color: #fafafa;
   font-weight: 700;
 }
 
-.duju-note-editor .milkdown .ProseMirror h1 {
+.drop-note-editor .milkdown .ProseMirror h1 {
   font-size: 24px;
   margin-top: 2rem;
 }
-.duju-note-editor .milkdown .ProseMirror h2 {
+.drop-note-editor .milkdown .ProseMirror h2 {
   font-size: 19px;
   margin-top: 1.6rem;
 }
-.duju-note-editor .milkdown .ProseMirror h3 {
+.drop-note-editor .milkdown .ProseMirror h3 {
   font-size: 16px;
   margin-top: 1.2rem;
 }
 
-.duju-note-editor .milkdown .ProseMirror blockquote {
-  border-left: 2px solid var(--duju-editor-accent);
-  color: var(--duju-editor-text-muted);
+.drop-note-editor .milkdown .ProseMirror blockquote {
+  border-left: 2px solid var(--drop-editor-accent);
+  color: var(--drop-editor-text-muted);
   padding-left: 1rem;
 }
 
-.duju-note-editor .milkdown .ProseMirror code {
+.drop-note-editor .milkdown .ProseMirror code {
   font-size: 13px;
-  background: var(--duju-editor-surface-low);
-  color: var(--duju-editor-accent-soft);
+  background: var(--drop-editor-surface-low);
+  color: var(--drop-editor-accent-soft);
   padding: 1px 5px;
   border-radius: 4px;
 }
 
-.duju-note-editor .milkdown .ProseMirror pre {
-  background: var(--duju-editor-bg);
-  border: 1px solid var(--duju-editor-border-subtle);
+.drop-note-editor .milkdown .ProseMirror pre {
+  background: var(--drop-editor-bg);
+  border: 1px solid var(--drop-editor-border-subtle);
   border-radius: 8px;
   padding: 1rem;
 }
 
-.duju-note-editor .milkdown .ProseMirror pre code {
+.drop-note-editor .milkdown .ProseMirror pre code {
   background: transparent;
-  color: color-mix(in oklab, var(--duju-editor-text) 88%, transparent);
+  color: color-mix(in oklab, var(--drop-editor-text) 88%, transparent);
   padding: 0;
   border-radius: 0;
   font-size: 13px;
 }
 
-.duju-note-editor .milkdown .ProseMirror li::marker {
-  color: var(--duju-editor-accent);
+.drop-note-editor .milkdown .ProseMirror li::marker {
+  color: var(--drop-editor-accent);
 }
 
-.duju-note-editor .milkdown .ProseMirror a {
+.drop-note-editor .milkdown .ProseMirror a {
   color: #818cf8;
   text-decoration: underline;
   text-decoration-color: rgba(129, 140, 248, 0.3);
   text-underline-offset: 2px;
 }
-.duju-note-editor .milkdown .ProseMirror a:hover {
+.drop-note-editor .milkdown .ProseMirror a:hover {
   text-decoration-color: #818cf8;
 }
 
-.duju-note-editor .milkdown .ProseMirror hr {
-  border-color: var(--duju-editor-border-subtle);
+.drop-note-editor .milkdown .ProseMirror hr {
+  border-color: var(--drop-editor-border-subtle);
 }
 
-.duju-note-editor .milkdown .ProseMirror img {
+.drop-note-editor .milkdown .ProseMirror img {
   border-radius: 8px;
 }
 
 /* ---- wikilink chips */
-.duju-note-editor .milkdown .duju-wikilink {
-  background: color-mix(in oklab, var(--duju-editor-accent) 12%, transparent);
-  border: 1px solid color-mix(in oklab, var(--duju-editor-accent) 25%, transparent);
+.drop-note-editor .milkdown .drop-wikilink {
+  background: color-mix(in oklab, var(--drop-editor-accent) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--drop-editor-accent) 25%, transparent);
   border-radius: 6px;
   padding: 0.5px 5px;
-  color: var(--duju-editor-accent-soft);
+  color: var(--drop-editor-accent-soft);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
 }
-.duju-note-editor .milkdown .duju-wikilink:hover {
-  background: color-mix(in oklab, var(--duju-editor-accent) 20%, transparent);
+.drop-note-editor .milkdown .drop-wikilink:hover {
+  background: color-mix(in oklab, var(--drop-editor-accent) 20%, transparent);
 }
-.duju-note-editor .milkdown .duju-wikilink-dead {
-  color: var(--duju-editor-text-faint);
-  border-color: var(--duju-editor-border);
-  background: var(--duju-editor-surface-low);
+.drop-note-editor .milkdown .drop-wikilink-dead {
+  color: var(--drop-editor-text-faint);
+  border-color: var(--drop-editor-border);
+  background: var(--drop-editor-surface-low);
   text-decoration: line-through;
 }
 
 /* ---- [[ autocomplete popup */
-.duju-wikisuggest {
+.drop-wikisuggest {
   position: fixed;
   z-index: 60;
   min-width: 220px;
   max-width: 320px;
   padding: 4px;
   border-radius: 10px;
-  border: 1px solid var(--duju-editor-border);
-  background: var(--duju-editor-surface);
+  border: 1px solid var(--drop-editor-border);
+  background: var(--drop-editor-surface);
   box-shadow: 0 8px 30px rgb(0 0 0 / 0.4);
 }
-.duju-wikisuggest-item {
+.drop-wikisuggest-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -169,22 +169,22 @@
   border-radius: 6px;
   border: 0;
   background: transparent;
-  color: var(--duju-editor-text);
+  color: var(--drop-editor-text);
   font-size: 12.5px;
   text-align: left;
   cursor: pointer;
 }
-.duju-wikisuggest-item.is-selected,
-.duju-wikisuggest-item:hover {
-  background: var(--duju-editor-surface-low);
+.drop-wikisuggest-item.is-selected,
+.drop-wikisuggest-item:hover {
+  background: var(--drop-editor-surface-low);
 }
-.duju-wikisuggest-type {
+.drop-wikisuggest-type {
   flex-shrink: 0;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--duju-editor-text-muted);
-  background: var(--duju-editor-surface-low);
+  color: var(--drop-editor-text-muted);
+  background: var(--drop-editor-surface-low);
   border-radius: 4px;
   padding: 1px 4px;
 }

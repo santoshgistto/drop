@@ -18,7 +18,7 @@ import type { BrowserWindow } from "electron"
 
 // ---- fill in once the public releases repo exists ----
 const GITHUB_OWNER = "CHANGEME" // your GitHub username/org
-const RELEASES_REPO = "duju-releases" // public repo holding only releases
+const RELEASES_REPO = "drop-releases" // public repo holding only releases
 
 const FEED = `https://update.electronjs.org/${GITHUB_OWNER}/${RELEASES_REPO}/${process.platform}-${process.arch}/${app.getVersion()}`
 

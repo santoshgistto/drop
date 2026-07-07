@@ -162,7 +162,7 @@ export function BentoBoard() {
     if (root)
       portals.push(
         createPortal(
-          <div className={cn("h-full w-full", pulseId === card.id && "duju-pulse rounded-[var(--card-radius,0.75rem)]")}>
+          <div className={cn("h-full w-full", pulseId === card.id && "drop-pulse rounded-[var(--card-radius,0.75rem)]")}>
             <CardView card={card} />
           </div>,
           root,

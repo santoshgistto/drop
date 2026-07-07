@@ -54,7 +54,7 @@ const contentFileFor = (type: "note" | "prompt", id: string) =>
   `${type === "note" ? "notes" : "prompts"}/${id}.md`
 
 /** Runtime store state -> vault snapshot sent over IPC. */
-export function toVaultSnapshot(spaces: Space[], cards: Card[], name = "duju"): VaultSnapshot {
+export function toVaultSnapshot(spaces: Space[], cards: Card[], name = "Drop"): VaultSnapshot {
   return {
     version: 1,
     name,

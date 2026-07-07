@@ -68,7 +68,7 @@ export type SpaceMeta = z.infer<typeof spaceMetaSchema>
 
 export const vaultIndexSchema = z.object({
   version: z.number().default(VAULT_VERSION),
-  name: z.string().default("duju"),
+  name: z.string().default("Drop"),
   spaces: z.array(spaceMetaSchema),
 })
 export type VaultIndex = z.infer<typeof vaultIndexSchema>
