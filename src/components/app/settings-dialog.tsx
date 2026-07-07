@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
 
 interface McpStatus {
   enabled: boolean
@@ -41,8 +42,9 @@ function Row({ label, value, copyText, copyLabel }: {
         size="icon"
         className="size-8 shrink-0"
         onClick={() => void copy(copyText, copyLabel)}
+        aria-label={`Copy ${copyLabel}`}
       >
-        <Copy className="size-4" />
+        <Copy data-icon />
       </Button>
     </div>
   )
@@ -88,12 +90,12 @@ export function SettingsDialog() {
           <DialogDescription>duju preferences and integrations.</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-1">
+        <div className="flex flex-col gap-5 py-1">
           <div className="flex items-start justify-between gap-6">
             <div className="flex gap-3">
               <Server className="mt-0.5 size-4.5 shrink-0 text-muted-foreground" />
-              <div className="space-y-1">
-                <p className="text-[14px] font-medium">MCP server</p>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="mcp-toggle" className="text-[14px] font-medium">MCP server</Label>
                 <p className="max-w-md text-[12.5px] leading-relaxed text-muted-foreground">
                   Let AI clients (Claude Desktop, Claude Code) search this directory and
                   capture into it. Runs on this Mac only, off by default. No auth in this
@@ -102,6 +104,7 @@ export function SettingsDialog() {
               </div>
             </div>
             <Switch
+              id="mcp-toggle"
               checked={status?.enabled ?? false}
               disabled={busy || !status}
               onCheckedChange={(v) => void toggle(!!v)}
@@ -111,7 +114,7 @@ export function SettingsDialog() {
           {status?.running && status.url && (
             <>
               <Separator />
-              <div className="space-y-3">
+              <div className="flex flex-col gap-3">
                 <Row label="Endpoint" value={status.url} copyText={status.url} copyLabel="Endpoint" />
                 <Row
                   label="Claude Code"

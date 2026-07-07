@@ -1,5 +1,3 @@
-"use client"
-
 import { useMemo, useState } from "react"
 import {
   BookOpen,
@@ -503,7 +501,7 @@ export function WorkspaceTabsDock() {
             <DialogTitle>Manage spaces</DialogTitle>
             <DialogDescription>Switch, rename, or remove spaces from the workspace dock.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             {spaces.map((space) => {
               const Icon = space.icon
               const active = space.id === spaceId
@@ -593,6 +591,7 @@ export function WorkspaceTabsDock() {
               }
             }}
             placeholder="Space name"
+            aria-label="Space name"
             autoFocus
           />
           <div className="grid grid-cols-6 gap-1">
@@ -600,7 +599,7 @@ export function WorkspaceTabsDock() {
               <button
                 key={label}
                 type="button"
-                title={label}
+                aria-label={label}
                 onClick={() => setNewSpaceIcon(Icon)}
                 className={cn(
                   "flex size-9 items-center justify-center rounded-xl transition-colors",
@@ -645,6 +644,7 @@ export function WorkspaceTabsDock() {
               }
             }}
             placeholder="Space name"
+            aria-label="Space name"
             autoFocus
           />
           <DialogFooter>
@@ -705,6 +705,7 @@ export function WorkspaceTabsDock() {
               }
             }}
             placeholder="Vault name"
+            aria-label="Vault name"
             autoFocus
           />
           <DialogFooter>
@@ -740,6 +741,7 @@ export function WorkspaceTabsDock() {
               }
             }}
             placeholder="https://…"
+            aria-label="URL"
             autoFocus
           />
           <DialogFooter>

@@ -15,7 +15,7 @@ import { toast } from "sonner"
 import { registerMcpExecutor } from "@/lib/mcp-executor"
 import { cn } from "@/lib/utils"
 import { boardRedo, boardUndo, useBoard } from "@/store/board"
-import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 
 function isDarkHexColor(color?: string | null) {
   if (!color) return false
@@ -94,24 +94,24 @@ function Header({ darkSpace }: { darkSpace: boolean }) {
         </TooltipTrigger>
         <TooltipContent>{arrange ? "Done" : "Arrange"}</TooltipContent>
       </Tooltip>
-      <div className="relative w-52 app-no-drag">
-        <Search
-          className={cn(
-            "absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2",
-            darkSpace ? "text-white/50" : "text-muted-foreground",
-          )}
-        />
-        <Input
+      <InputGroup
+        className={cn(
+          "w-52 app-no-drag",
+          darkSpace &&
+            "border-white/10 bg-black/18 text-white placeholder:text-white/42 focus-within:border-white/20 focus-within:ring-white/12",
+        )}
+      >
+        <InputGroupAddon>
+          <Search className={darkSpace ? "text-white/50" : undefined} />
+        </InputGroupAddon>
+        <InputGroupInput
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search this space"
-          className={cn(
-            "h-8 pl-8 text-xs",
-            darkSpace &&
-              "border-white/10 bg-black/18 text-white placeholder:text-white/42 focus-visible:border-white/20 focus-visible:ring-white/12",
-          )}
+          aria-label="Search this space"
+          className="text-xs"
         />
-      </div>
+      </InputGroup>
     </header>
   )
 }

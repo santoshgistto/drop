@@ -36,7 +36,6 @@ import type { Card as CardType_Media } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { EDGE, TINT, TYPE_ICON } from "./card-view"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { NoteEditor } from "./note-editor"
@@ -58,13 +57,13 @@ function PreviewBackButton({
       variant="ghost"
       size="icon-lg"
       className={cn(
-        "shrink-0 rounded-full border shadow-sm",
+        "app-no-drag shrink-0 rounded-full border shadow-sm",
         light
           ? "border-black/5 bg-black/4 text-foreground hover:bg-black/8"
           : "border-white/10 bg-white/8 text-white backdrop-blur-md hover:bg-white/14",
       )}
       onClick={onClick}
-      title="Back (Esc)"
+      aria-label="Back"
     >
       <ArrowLeft className="size-5" />
     </Button>
@@ -300,7 +299,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
             type="button"
             onClick={() => setFocused(siblings[index - 1].id)}
             className="absolute left-3 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20"
-            title="Previous (←)"
+            aria-label="Previous image"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -310,7 +309,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
             type="button"
             onClick={() => setFocused(siblings[index + 1].id)}
             className="absolute right-3 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20"
-            title="Next (→)"
+            aria-label="Next image"
           >
             <ChevronRight className="size-5" />
           </button>
@@ -325,7 +324,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
               <button
                 type="button"
                 onClick={applyFraming}
-                title="Apply framing"
+                aria-label="Apply framing"
                 className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
               >
                 <Check className="size-4 text-primary" />
@@ -337,7 +336,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
                   setCloseAfterApply(false)
                   setAdjust(false)
                 }}
-                title="Cancel"
+                aria-label="Cancel"
                 className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
               >
                 <X className="size-4" />
@@ -348,7 +347,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
               <button
                 type="button"
                 onClick={() => zoomBy(0.8)}
-                title="Zoom out (-)"
+                aria-label="Zoom out"
                 className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15 disabled:opacity-40"
                 disabled={zoom <= 1}
               >
@@ -357,7 +356,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
               <button
                 type="button"
                 onClick={resetView}
-                title="Reset zoom (0)"
+                aria-label="Reset zoom"
                 className="h-9 min-w-12 cursor-pointer rounded-xl px-1 text-center font-mono text-[11px] tabular-nums text-white/80 hover:bg-white/15"
               >
                 {Math.round(zoom * 100)}%
@@ -365,13 +364,13 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
               <button
                 type="button"
                 onClick={() => zoomBy(1.25)}
-                title="Zoom in (+)"
+                aria-label="Zoom in"
                 className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15 disabled:opacity-40"
                 disabled={zoom >= 5}
               >
                 <ZoomIn className="size-4" />
               </button>
-              <div className="mx-0.5 h-5 w-px bg-white/20" />
+              <Separator orientation="vertical" className="mx-0.5 h-5 bg-white/20" />
               {canAdjust && (
                 <button
                   type="button"
@@ -379,7 +378,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
                     resetView()
                     setAdjust(true)
                   }}
-                  title="Adjust card framing"
+                  aria-label="Adjust card framing"
                   className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
                 >
                   <Crop className="size-4" />
@@ -389,7 +388,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
                 <button
                   type="button"
                   onClick={() => revealCard(card.id)}
-                  title="Reveal in Finder"
+                  aria-label="Reveal in Finder"
                   className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-white/90 hover:bg-white/15"
                 >
                   <FolderSearch className="size-4" />
@@ -474,7 +473,7 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
         <Button
           variant="ghost"
           size="sm"
-          className="text-overlay-text hover:bg-overlay-btn"
+          className="app-no-drag text-overlay-text hover:bg-overlay-btn"
           onClick={() => revealCard(card.id)}
         >
           <FolderSearch className="size-3.5" /> Reveal in Finder
@@ -547,7 +546,7 @@ function VideoViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> 
         <Button
           variant="ghost"
           size="icon-sm"
-          className="text-overlay-text hover:bg-overlay-btn"
+          className="app-no-drag text-overlay-text hover:bg-overlay-btn"
           onClick={() => openUrlCard(card.id)}
           title="Open in browser"
         >
@@ -556,7 +555,7 @@ function VideoViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> 
         <Button
           variant="ghost"
           size="icon-sm"
-          className="text-overlay-text hover:bg-overlay-btn"
+          className="app-no-drag text-overlay-text hover:bg-overlay-btn"
           onClick={copyLink}
           title="Copy link"
         >
@@ -573,6 +572,7 @@ function VideoViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> 
         <div className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-xl shadow-2xl bg-black">
           <iframe
             src={toEmbedUrl(card.data.url)}
+            title={card.title || "Video player"}
             className="absolute inset-0 h-full w-full border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
@@ -642,7 +642,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
 
   const taken = card.data.clipTakenAt ? new Date(card.data.clipTakenAt) : null
   const stamp = taken
-    ? `${taken.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} · ${taken.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+    ? `${new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric" }).format(taken)} · ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(taken)}`
     : null
 
   return (
@@ -731,9 +731,9 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
                 <button
                   type="button"
                   onClick={() => void retake()}
-                  className="cursor-pointer rounded-md bg-foreground px-3 py-1.5 text-[12px] font-medium text-background"
+                  className="cursor-pointer rounded-md bg-foreground px-3 py-1.5 text-[12px] font-medium text-background hover:bg-foreground/90"
                 >
-                  Capture snapshot
+                  Capture Snapshot
                 </button>
               </>
             )}
@@ -747,7 +747,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
           <button
             type="button"
             onClick={() => zoomBy(0.8)}
-            title="Zoom out (-)"
+            aria-label="Zoom out"
             disabled={zoom <= 1}
             className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15 disabled:opacity-40"
           >
@@ -756,7 +756,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
           <button
             type="button"
             onClick={resetView}
-            title="Reset zoom (0)"
+            aria-label="Reset zoom"
             className="h-9 min-w-12 cursor-pointer rounded-xl px-1 text-center font-mono text-[11px] tabular-nums text-background/80 hover:bg-background/15"
           >
             {Math.round(zoom * 100)}%
@@ -764,17 +764,17 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
           <button
             type="button"
             onClick={() => zoomBy(1.25)}
-            title="Zoom in (+)"
+            aria-label="Zoom in"
             disabled={zoom >= 4}
             className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15 disabled:opacity-40"
           >
             <ZoomIn className="size-4" />
           </button>
-          <div className="mx-0.5 h-5 w-px bg-background/25" />
+          <Separator orientation="vertical" className="mx-0.5 h-5 bg-background/25" />
           <button
             type="button"
             onClick={() => void retake()}
-            title="Retake snapshot"
+            aria-label="Retake snapshot"
             className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15"
           >
             <RefreshCw className={cn("size-4", capturing && "animate-spin")} />
@@ -782,7 +782,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
           <button
             type="button"
             onClick={() => openUrlCard(card.id)}
-            title="Open in browser"
+            aria-label="Open in browser"
             className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15"
           >
             <ExternalLink className="size-4" />
@@ -790,7 +790,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
           <button
             type="button"
             onClick={copyLink}
-            title="Copy link"
+            aria-label="Copy link"
             className="flex size-9 cursor-pointer items-center justify-center rounded-xl text-background/90 hover:bg-background/15"
           >
             {copied ? <Check className="size-4 text-primary" /> : <Link2 className="size-4" />}
@@ -848,29 +848,17 @@ export function FocusedCard() {
           macChromeInset && "pt-12",
         )}
       >
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-editor-text-muted hover:text-editor-text hover:bg-editor-surface-low"
-          onClick={() => setFocused(null)}
-        >
-          <ArrowLeft data-icon />
-        </Button>
+        <PreviewBackButton onClick={() => setFocused(null)} />
         <div className="flex size-6.5 items-center justify-center rounded-lg border border-editor-border bg-editor-surface">
           <Icon className="size-3.5 text-editor-text-muted" />
         </div>
         <span className="truncate text-sm font-medium text-editor-text">{card.title || (isNote ? "Untitled note" : "Untitled prompt")}</span>
         <span className="text-xs text-editor-text-faint">{spaceLabel}</span>
-        {!isNote && (
-          <Badge variant="outline" className="h-4 rounded border-editor-accent/30 bg-editor-accent/10 px-1.5 font-mono text-[9.5px] text-editor-accent">
-            {card.data.model}
-          </Badge>
-        )}
         <div className="flex-1" />
         <Button
           variant="secondary"
           size="sm"
-          className="border-editor-border bg-editor-surface-low text-editor-text hover:bg-editor-border"
+          className="app-no-drag border-editor-border bg-editor-surface-low text-editor-text hover:bg-editor-border"
           onClick={() => void navigator.clipboard?.writeText(body).catch(() => {})}
         >
           <Copy data-icon="inline-start" /> {isNote ? "Copy markdown" : "Copy"}
@@ -878,13 +866,13 @@ export function FocusedCard() {
       </div>
 
       {/* Prose column */}
-      <div className="flex flex-1 justify-center overflow-y-auto">
-        <div className="flex w-full max-w-[700px] flex-col px-7 pt-9 pb-16">
+      <div className="flex flex-1 overflow-y-auto">
+        <div className="flex w-full flex-col px-5 pt-8 pb-16 md:px-6">
           <Input
             value={card.title}
             onChange={(e) => renameCard(card.id, e.target.value)}
             placeholder={isNote ? "Untitled note" : "Untitled prompt"}
-            className="mb-3.5 h-auto border-0 bg-transparent font-display text-[26px] font-bold text-editor-text shadow-none placeholder:text-editor-text-faint focus-visible:ring-0 focus-visible:border-transparent"
+            className="mb-3 h-auto max-w-4xl border-0 bg-transparent px-0 font-display text-[26px] font-bold text-editor-text shadow-none placeholder:text-editor-text-faint focus-visible:border-transparent focus-visible:ring-0"
           />
           {isNote ? (
             <NoteEditor
@@ -898,7 +886,7 @@ export function FocusedCard() {
               value={body}
               onChange={(e) => patchData(card.id, { body: e.target.value })}
               placeholder="Prompt body — use {variables} for fill-ins"
-              className="min-h-80 w-full flex-1 resize-none border-0 bg-transparent font-mono text-[13px] text-editor-accent-soft shadow-none placeholder:text-editor-text-faint focus-visible:ring-0 focus-visible:border-transparent leading-relaxed"
+              className="min-h-80 w-full max-w-5xl flex-1 resize-none border-0 bg-transparent px-0 font-mono text-[13px] leading-relaxed text-editor-accent-soft shadow-none placeholder:text-editor-text-faint focus-visible:border-transparent focus-visible:ring-0"
             />
           )}
         </div>

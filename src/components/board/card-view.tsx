@@ -486,7 +486,7 @@ export function CardView({ card }: { card: Card }) {
         )}
       >
         <div className="flex items-center gap-2">
-          <Sparkles className="size-3.5 text-violet-500" />
+          <Sparkles className="size-3.5 text-primary" />
           <EditableTitle
             value={card.title}
             onCommit={(v) => renameCard(card.id, v)}

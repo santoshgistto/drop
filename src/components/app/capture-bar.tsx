@@ -5,6 +5,7 @@ import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
 import { TYPE_ICON, TYPE_LABEL, TINT, EDGE } from "@/components/board/card-view"
 import { Kbd } from "@/components/ui/kbd"
+import { Textarea } from "@/components/ui/textarea"
 
 /**
  * Capture bar — the content-first replacement for pick-a-type-then-type.
@@ -125,16 +126,17 @@ export function CaptureBar() {
             <span className="text-[11px] font-medium text-foreground">{TYPE_LABEL[type]}</span>
           </div>
 
-          <textarea
+          <Textarea
             ref={ref}
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={onKey}
             rows={multiline ? 4 : 1}
+            aria-label="Capture content"
             placeholder="Paste a link, jot a note, drop a thought…"
             className={cn(
-              "min-w-0 flex-1 resize-none bg-transparent pt-1 font-sans text-[14px] leading-relaxed",
-              "placeholder:text-muted-foreground/60 focus:outline-none",
+              "min-w-0 flex-1 resize-none border-0 bg-transparent pt-1 font-sans text-[14px] leading-relaxed shadow-none",
+              "placeholder:text-muted-foreground/60 focus-visible:ring-0",
               type === "prompt" && "font-mono text-[13px]",
             )}
           />
