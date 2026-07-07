@@ -110,10 +110,47 @@ const downloadFavicon = async (root: string, pageUrl: URL, html: string): Promis
   return undefined
 }
 
+/** Try oEmbed for YouTube/Vimeo — these block HTML scraping but expose a JSON API. */
+const fetchOEmbed = async (rawUrl: string): Promise<{ title?: string; description?: string } | null> => {
+  const ytMatch = rawUrl.match(/(?:youtu\.be\/|[?&]v=)([a-zA-Z0-9_-]{11})/)
+  const vimeoMatch = rawUrl.match(/vimeo\.com\/(\d+)/)
+  let endpoint: string | null = null
+  if (ytMatch) endpoint = `https://www.youtube.com/oembed?url=${encodeURIComponent(rawUrl)}&format=json`
+  else if (vimeoMatch) endpoint = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(rawUrl)}`
+  if (!endpoint) return null
+  try {
+    const res = await fetchWithTimeout(endpoint, "application/json")
+    if (!res.ok) return null
+    const data = await res.json()
+    return { title: data.title, description: data.author_name ? `by ${data.author_name}` : undefined }
+  } catch {
+    return null
+  }
+}
+
 export const fetchUrlMeta = async (rawUrl: string): Promise<UrlMeta> => {
   if (!/^https?:\/\//i.test(rawUrl)) return {}
   const root = getConfiguredRoot()
   const pageUrl = new URL(rawUrl)
+
+  // Try oEmbed first for sites that block HTML scraping
+  const oembed = await fetchOEmbed(rawUrl)
+  if (oembed?.title) {
+    // Still try to grab a favicon via HTML
+    let favicon: string | undefined
+    try {
+      const res = await fetchWithTimeout(rawUrl, "text/html,application/xhtml+xml")
+      if (res.ok) {
+        const html = Buffer.from(await res.arrayBuffer()).subarray(0, HTML_BYTE_CAP).toString("utf8")
+        favicon = root ? await downloadFavicon(root, pageUrl, html) : undefined
+      }
+    } catch { /* favicon is optional */ }
+    return {
+      title: oembed.title.slice(0, 200),
+      description: oembed.description?.slice(0, 500),
+      favicon,
+    }
+  }
 
   const res = await fetchWithTimeout(rawUrl, "text/html,application/xhtml+xml")
   if (!res.ok) return {}
