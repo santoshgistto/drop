@@ -17,7 +17,25 @@ import { cn } from "@/lib/utils"
 import { boardRedo, boardUndo, useBoard } from "@/store/board"
 import { Input } from "@/components/ui/input"
 
-function Header() {
+function isDarkHexColor(color?: string | null) {
+  if (!color) return false
+  const raw = color.trim().replace(/^#/, "")
+  const hex =
+    raw.length === 3
+      ? raw
+          .split("")
+          .map((part) => part + part)
+          .join("")
+      : raw
+  if (!/^[0-9a-f]{6}$/i.test(hex)) return false
+  const r = parseInt(hex.slice(0, 2), 16)
+  const g = parseInt(hex.slice(2, 4), 16)
+  const b = parseInt(hex.slice(4, 6), 16)
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+  return luminance < 0.52
+}
+
+function Header({ darkSpace }: { darkSpace: boolean }) {
   const spaces = useBoard((s) => s.spaces)
   const spaceId = useBoard((s) => s.spaceId)
   const query = useBoard((s) => s.query)
@@ -39,8 +57,15 @@ function Header() {
         isMacApp && "pt-7 pb-4",
       )}
     >
-      <h1 className="font-display text-[22px] font-bold text-foreground">{label}</h1>
-      <span className="text-xs text-muted-foreground">
+      <h1
+        className={cn(
+          "font-display text-[22px] font-bold",
+          darkSpace ? "text-white" : "text-foreground",
+        )}
+      >
+        {label}
+      </h1>
+      <span className={cn("text-xs", darkSpace ? "text-white/70" : "text-muted-foreground")}>
         {count} {count === 1 ? "card" : "cards"}
         {arrange && " · drag to rearrange, pull the corner to resize"}
       </span>
@@ -54,8 +79,12 @@ function Header() {
               className={cn(
                 "app-no-drag rounded-full border shadow-sm",
                 arrange
-                  ? "border-border/70 bg-foreground text-background hover:border-border/80 hover:bg-foreground/95 hover:text-white"
-                  : "border-border/60 bg-background/80 text-foreground hover:bg-muted hover:text-white",
+                  ? darkSpace
+                    ? "border-white/15 bg-white text-black hover:border-white/30 hover:bg-white/92 hover:text-black"
+                    : "border-border/70 bg-foreground text-background hover:border-border/80 hover:bg-foreground/95 hover:text-white"
+                  : darkSpace
+                    ? "border-white/12 bg-black/20 text-white/82 backdrop-blur-md hover:border-white/22 hover:bg-white/10 hover:text-white"
+                    : "border-border/60 bg-background/80 text-foreground hover:bg-muted hover:text-white",
               )}
               onClick={toggleArrange}
             />
@@ -66,12 +95,21 @@ function Header() {
         <TooltipContent>{arrange ? "Done" : "Arrange"}</TooltipContent>
       </Tooltip>
       <div className="relative w-52 app-no-drag">
-        <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Search
+          className={cn(
+            "absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2",
+            darkSpace ? "text-white/50" : "text-muted-foreground",
+          )}
+        />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search this space"
-          className="h-8 pl-8 text-xs"
+          className={cn(
+            "h-8 pl-8 text-xs",
+            darkSpace &&
+              "border-white/10 bg-black/18 text-white placeholder:text-white/42 focus-visible:border-white/20 focus-visible:ring-white/12",
+          )}
         />
       </div>
     </header>
@@ -214,6 +252,7 @@ export function App() {
     const space = s.spaces.find((sp) => sp.id === s.spaceId)
     return space?.bgColor
   })
+  const darkSpace = isDarkHexColor(spaceBg)
 
   if (!hydrated) {
     return (
@@ -233,11 +272,13 @@ export function App() {
   }
 
   return (
-    <div className="flex h-svh flex-col bg-background">
-      <Header />
+    <div
+      className="flex h-svh flex-col bg-background transition-colors duration-300"
+      style={{ backgroundColor: spaceBg || undefined }}
+    >
+      <Header darkSpace={darkSpace} />
       <div
-        className="flex-1 overflow-y-auto pt-2 pb-32 transition-colors duration-300"
-        style={{ backgroundColor: spaceBg || undefined }}
+        className="flex-1 overflow-y-auto pt-2 pb-32"
       >
         <BentoBoard />
       </div>
