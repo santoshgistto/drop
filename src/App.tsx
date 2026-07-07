@@ -13,6 +13,7 @@ import { VaultSetup } from "@/components/app/vault-setup"
 import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner"
 import { registerMcpExecutor } from "@/lib/mcp-executor"
+import { initAnalytics, trackEvent } from "@/lib/firebase"
 import { cn } from "@/lib/utils"
 import { boardRedo, boardUndo, useBoard } from "@/store/board"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
@@ -237,6 +238,10 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
   useEffect(() => registerMcpExecutor(), [])
+  useEffect(() => {
+    initAnalytics()
+    trackEvent("app_launched")
+  }, [])
   useSpaceShortcuts()
   usePasteCapture()
   useBoardHistoryShortcuts()
