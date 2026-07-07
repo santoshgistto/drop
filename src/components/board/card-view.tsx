@@ -1,6 +1,7 @@
 import {
   Copy,
   Check,
+  Crop,
   FileText,
   Image as ImageIcon,
   Link2,
@@ -190,12 +191,15 @@ function CardToolbar({
   const removeCard = useBoard((s) => s.removeCard)
   const revealCard = useBoard((s) => s.revealCard)
   const openUrlCard = useBoard((s) => s.openUrlCard)
+  const openMediaAdjust = useBoard((s) => s.openMediaAdjust)
   const captureClip = useBoard((s) => s.captureClip)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const copyValue =
     card.type === "url" ? card.data.url : card.type === "prompt" ? card.data.body : null
   const revealable = card.type === "file" || card.type === "media"
+  const canAdjustMedia =
+    card.type === "media" && !!card.data.width && !!card.data.height && !!card.data.thumb
 
   return (
     <div
@@ -228,6 +232,16 @@ function CardToolbar({
             <RefreshCw data-icon />
           </TooltipTrigger>
           <TooltipContent>{card.data.clip ? "Retake snapshot" : "Capture snapshot"}</TooltipContent>
+        </Tooltip>
+      )}
+      {canAdjustMedia && (
+        <Tooltip>
+          <TooltipTrigger
+            render={<Button variant="ghost" size="icon-xs" onClick={() => openMediaAdjust(card.id)} />}
+          >
+            <Crop data-icon />
+          </TooltipTrigger>
+          <TooltipContent>Crop image</TooltipContent>
         </Tooltip>
       )}
       {revealable && (

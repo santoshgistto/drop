@@ -45,6 +45,8 @@ import { Separator } from "@/components/ui/separator"
  *  full fidelity, arrow-key navigation across the space's media cards. */
 function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }> }) {
   const setFocused = useBoard((s) => s.setFocused)
+  const adjustRequested = useBoard((s) => s.mediaAdjustRequestId === card.id)
+  const setMediaAdjustRequest = useBoard((s) => s.setMediaAdjustRequest)
   const revealCard = useBoard((s) => s.revealCard)
   // Select the stable array, derive with useMemo — selectors must never
   // return freshly-built objects (uncached getSnapshot -> infinite loop).
@@ -77,7 +79,8 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
      image to choose what the card face shows (object-position focal point) */
   const patchData = useBoard((s) => s.patchData)
   const cellWidth = useBoard((s) => s.cellWidth)
-  const [adjust, setAdjust] = useState(false)
+  const [adjust, setAdjust] = useState(adjustRequested)
+  const [closeAfterApply, setCloseAfterApply] = useState(false)
   const [focus, setFocusPt] = useState({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
   const dragRef = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null)
   const imgBoxRef = useRef<HTMLDivElement>(null)
@@ -100,10 +103,21 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
 
   useEffect(() => {
     setAdjust(false)
+    setCloseAfterApply(false)
     setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
     setZoom(1)
     setPan({ x: 0, y: 0 })
   }, [card.id, card.data.focusX, card.data.focusY])
+
+  useEffect(() => {
+    if (!adjustRequested) return
+    setZoom(1)
+    setPan({ x: 0, y: 0 })
+    setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+    setCloseAfterApply(true)
+    setAdjust(true)
+    setMediaAdjustRequest(null)
+  }, [adjustRequested, card.data.focusX, card.data.focusY, setMediaAdjustRequest])
 
   const canAdjust = !!card.data.width && !!card.data.height && !!card.data.thumb
   const imgAR = canAdjust ? card.data.width! / card.data.height! : 1
@@ -132,6 +146,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
       if (e.key === "Escape") {
         e.stopImmediatePropagation()
         setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+        setCloseAfterApply(false)
         setAdjust(false)
       }
     }
@@ -142,6 +157,10 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
   const applyFraming = () => {
     patchData(card.id, { focusX: Math.round(focus.x), focusY: Math.round(focus.y) })
     setAdjust(false)
+    if (closeAfterApply) {
+      setCloseAfterApply(false)
+      setFocused(null)
+    }
   }
 
   return (
@@ -292,6 +311,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
                 type="button"
                 onClick={() => {
                   setFocusPt({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+                  setCloseAfterApply(false)
                   setAdjust(false)
                 }}
                 title="Cancel"

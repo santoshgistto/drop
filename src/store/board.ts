@@ -68,6 +68,7 @@ interface BoardState {
   arrange: boolean
   showGrid: boolean
   focusedId: string | null
+  mediaAdjustRequestId: string | null
   hydrated: boolean
   /** Electron only: no vault location chosen yet — show the setup screen. */
   needsVaultSetup: boolean
@@ -113,6 +114,8 @@ interface BoardState {
   /** Open a url card in the default browser. */
   openUrlCard: (id: string) => void
   setFocused: (id: string | null) => void
+  openMediaAdjust: (id: string) => void
+  setMediaAdjustRequest: (id: string | null) => void
   settingsOpen: boolean
   setSettingsOpen: (open: boolean) => void
   captureOpen: boolean
@@ -207,6 +210,7 @@ export const useBoard = create<BoardState>()(
     if (px > 40 && Math.abs(px - get().cellWidth) > 2) set({ cellWidth: px })
   },
   focusedId: null,
+  mediaAdjustRequestId: null,
   hydrated: false,
   needsVaultSetup: false,
   vaultPath: null,
@@ -505,14 +509,15 @@ export const useBoard = create<BoardState>()(
     else window.open(card.data.url, "_blank", "noopener")
   },
 
-  setSpace: (id) => set({ spaceId: id, query: "", focusedId: null }),
+  setSpace: (id) => set({ spaceId: id, query: "", focusedId: null, mediaAdjustRequestId: null }),
   addSpace: (label, icon) => {
     const id = `space_${Date.now().toString(36)}`
     set((s) => ({
       spaces: [...s.spaces, { id, label, icon: icon ?? Folder }],
       spaceId: id,
       query: "",
-          focusedId: null,
+      focusedId: null,
+      mediaAdjustRequestId: null,
     }))
   },
   renameSpace: (id, label) =>
@@ -537,12 +542,18 @@ export const useBoard = create<BoardState>()(
       const spaces = s.spaces.filter((sp) => sp.id !== id)
       const cards = s.cards.filter((c) => c.spaceId !== id)
       const spaceId = s.spaceId === id ? spaces[0].id : s.spaceId
-      return { spaces, cards, spaceId, query: "", focusedId: null }
+      return { spaces, cards, spaceId, query: "", focusedId: null, mediaAdjustRequestId: null }
     }),
   setQuery: (query) => set({ query }),
   toggleArrange: () => set((s) => ({ arrange: !s.arrange })),
   toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
-  setFocused: (focusedId) => set({ focusedId }),
+  setFocused: (focusedId) =>
+    set((s) => ({
+      focusedId,
+      mediaAdjustRequestId: focusedId === s.mediaAdjustRequestId ? s.mediaAdjustRequestId : null,
+    })),
+  openMediaAdjust: (id) => set({ focusedId: id, mediaAdjustRequestId: id }),
+  setMediaAdjustRequest: (mediaAdjustRequestId) => set({ mediaAdjustRequestId }),
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   captureOpen: false,
@@ -596,6 +607,7 @@ export const useBoard = create<BoardState>()(
     set((s) => ({
       cards: s.cards.filter((c) => c.id !== id),
       focusedId: s.focusedId === id ? null : s.focusedId,
+      mediaAdjustRequestId: s.mediaAdjustRequestId === id ? null : s.mediaAdjustRequestId,
     })),
 
   cycleSize: (id) =>
