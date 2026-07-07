@@ -27,19 +27,26 @@ claude mcp add --transport http drop http://127.0.0.1:48752/mcp
 
 ## Claude Desktop
 
-Uses the bundled stdio shim (zero deps, reads the discovery file itself).
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "drop": {
-      "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/drop/bin/drop-mcp-shim.mjs"]
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:48752/mcp"
     }
   }
 }
 ```
+
+## Other editors
+
+Cursor, Windsurf, and Cline support MCP and can connect to the HTTP
+endpoint directly. Ollama can work via an MCP bridge such as
+[mcphost](https://github.com/nicholasgriffintn/mcphost) — larger models
+(Llama 3.1 70B+, Qwen 2.5 72B) handle tool-use best. OpenAI Codex CLI
+and ChatGPT Desktop do not support MCP.
 
 ## Tools (v1: read + capture, no mutate/delete)
 
@@ -68,9 +75,8 @@ grid is always Drop's own occupancy scan.
 
 ## Testing
 
-```sh
-npx @modelcontextprotocol/inspector node bin/drop-mcp-shim.mjs
-```
+With the app running and MCP enabled, point the Inspector at the HTTP endpoint:
 
-with the app running, or point the Inspector's HTTP transport at the URL
-from the discovery file.
+```sh
+npx @modelcontextprotocol/inspector --transport http http://127.0.0.1:48752/mcp
+```

@@ -75,9 +75,8 @@ export function SettingsDialog() {
     }
   }
 
-  const shimPath = "/path/to/drop/bin/drop-mcp-shim.mjs" // packaged path lands with distribution work
   const desktopConfig = JSON.stringify(
-    { mcpServers: { drop: { command: "node", args: [shimPath] } } },
+    { mcpServers: { drop: { type: "streamable-http", url: status?.url ?? "http://127.0.0.1:48752/mcp" } } },
     null,
     2,
   )
@@ -124,13 +123,14 @@ export function SettingsDialog() {
                 />
                 <Row
                   label="Claude Desktop"
-                  value='"drop": { "command": "node", … }'
+                  value='"drop": { "type": "streamable-http", … }'
                   copyText={desktopConfig}
                   copyLabel="Claude Desktop config"
                 />
                 <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                  Clients only work while Drop is running. The Desktop config points at the
-                  bundled stdio shim; paste it into claude_desktop_config.json.
+                  Clients only work while Drop is running. Paste the Desktop config
+                  into claude_desktop_config.json. Cursor, Windsurf, and Cline can also
+                  connect to the endpoint.
                 </p>
               </div>
             </>
