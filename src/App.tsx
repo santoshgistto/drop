@@ -34,7 +34,10 @@ function Header() {
 
   return (
     <header
-      className={cn("app-drag flex items-center gap-3 px-5 pt-4 pb-3", isMacApp && "pl-20")}
+      className={cn(
+        "app-drag flex items-center gap-3 pr-5 pl-7 pt-4 pb-3",
+        isMacApp && "pt-7 pb-4",
+      )}
     >
       <h1 className="font-display text-[22px] font-bold text-foreground">{label}</h1>
       <span className="text-xs text-muted-foreground">
@@ -46,9 +49,14 @@ function Header() {
         <TooltipTrigger
           render={
             <Button
-              variant={arrange ? "secondary" : "ghost"}
-              size="icon-sm"
-              className="app-no-drag"
+              variant="ghost"
+              size="icon-lg"
+              className={cn(
+                "app-no-drag rounded-full border shadow-sm",
+                arrange
+                  ? "border-border/70 bg-foreground text-background hover:border-border/80 hover:bg-foreground/95 hover:text-white"
+                  : "border-border/60 bg-background/80 text-foreground hover:bg-muted hover:text-white",
+              )}
               onClick={toggleArrange}
             />
           }

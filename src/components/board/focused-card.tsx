@@ -41,6 +41,36 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { NoteEditor } from "./note-editor"
 import { Separator } from "@/components/ui/separator"
+
+function isMacDesktopApp() {
+  return typeof navigator !== "undefined" && /Mac/.test(navigator.platform) && !!window.electronAPI
+}
+
+function PreviewBackButton({
+  onClick,
+  light = false,
+}: {
+  onClick: () => void
+  light?: boolean
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      className={cn(
+        "shrink-0 rounded-full border shadow-sm",
+        light
+          ? "border-black/5 bg-black/4 text-foreground hover:bg-black/8"
+          : "border-white/10 bg-white/8 text-white backdrop-blur-md hover:bg-white/14",
+      )}
+      onClick={onClick}
+      title="Back (Esc)"
+    >
+      <ArrowLeft className="size-5" />
+    </Button>
+  )
+}
+
 /** Quick-look style media viewer: dark immersive overlay, original image at
  *  full fidelity, arrow-key navigation across the space's media cards. */
 function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }> }) {
@@ -82,6 +112,7 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
   const [adjust, setAdjust] = useState(adjustRequested)
   const [closeAfterApply, setCloseAfterApply] = useState(false)
   const [focus, setFocusPt] = useState({ x: card.data.focusX ?? 50, y: card.data.focusY ?? 50 })
+  const macChromeInset = isMacDesktopApp()
   const dragRef = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null)
   const imgBoxRef = useRef<HTMLDivElement>(null)
 
@@ -170,16 +201,8 @@ function MediaViewer({ card }: { card: Extract<CardType_Media, { type: "media" }
       }}
       className="fixed inset-0 z-40 flex flex-col bg-overlay-bg backdrop-blur-sm"
     >
-      <div className="flex shrink-0 items-center gap-2 px-4 py-3">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-overlay-text hover:bg-overlay-btn"
-          onClick={() => setFocused(null)}
-          title="Close (Esc)"
-        >
-          <X className="size-4" />
-        </Button>
+      <div className={cn("flex shrink-0 items-center gap-3 px-4 py-3", macChromeInset && "pt-12")}>
+        <PreviewBackButton onClick={() => setFocused(null)} />
         <span className="truncate text-[13px] font-medium text-overlay-text">{card.title}</span>
         <span className="text-[11px] text-overlay-text-muted">{card.data.meta}</span>
         <div className="flex-1" />
@@ -423,6 +446,7 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
   const setFocused = useBoard((s) => s.setFocused)
   const revealCard = useBoard((s) => s.revealCard)
   const captureFilePreview = useBoard((s) => s.captureFilePreview)
+  const macChromeInset = isMacDesktopApp()
   const isPdf = card.data.ext === "pdf"
   const isHtml = card.data.ext === "html" || card.data.ext === "htm"
   const isCode = CODE_EXTS.includes(card.data.ext)
@@ -442,16 +466,8 @@ function FileViewer({ card }: { card: Extract<CardType_Media, { type: "file" }> 
       }}
       className="fixed inset-0 z-40 flex flex-col bg-overlay-bg backdrop-blur-sm"
     >
-      <div className="flex shrink-0 items-center gap-2 px-4 py-3">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-overlay-text hover:bg-overlay-btn"
-          onClick={() => setFocused(null)}
-          title="Close (Esc)"
-        >
-          <X className="size-4" />
-        </Button>
+      <div className={cn("flex shrink-0 items-center gap-3 px-4 py-3", macChromeInset && "pt-12")}>
+        <PreviewBackButton onClick={() => setFocused(null)} />
         <span className="truncate text-[13px] font-medium text-overlay-text">{card.title}</span>
         <span className="text-[11px] text-overlay-text-muted">{card.data.sizeLabel}</span>
         <div className="flex-1" />
@@ -500,6 +516,7 @@ function VideoViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> 
   const setFocused = useBoard((s) => s.setFocused)
   const openUrlCard = useBoard((s) => s.openUrlCard)
   const [copied, setCopied] = useState(false)
+  const macChromeInset = isMacDesktopApp()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -522,16 +539,8 @@ function VideoViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> 
       }}
       className="fixed inset-0 z-40 flex flex-col bg-overlay-bg"
     >
-      <div className="flex shrink-0 items-center gap-2 px-4 py-3">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-overlay-text hover:bg-overlay-btn"
-          onClick={() => setFocused(null)}
-          title="Close (Esc)"
-        >
-          <X data-icon />
-        </Button>
+      <div className={cn("flex shrink-0 items-center gap-3 px-4 py-3", macChromeInset && "pt-12")}>
+        <PreviewBackButton onClick={() => setFocused(null)} />
         <span className="truncate text-[13px] font-medium text-overlay-text">{card.title}</span>
         <span className="text-[11px] text-overlay-text-muted">{domainOf(card.data.url)}</span>
         <div className="flex-1" />
@@ -583,6 +592,7 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
   const captureClip = useBoard((s) => s.captureClip)
   const [capturing, setCapturing] = useState(false)
   const [copied, setCopied] = useState(false)
+  const macChromeInset = isMacDesktopApp()
   const autoFired = useRef(false)
 
   /* ---- zoom: width-based (layout grows), so native 2-axis scrolling pans
@@ -643,16 +653,13 @@ function ClipViewer({ card }: { card: Extract<CardType_Media, { type: "url" }> }
       className="fixed inset-0 z-40 flex flex-col bg-paper"
     >
       {/* mono header: timestamp left, source url right */}
-      <div className="flex shrink-0 items-center gap-3 px-6 py-4 font-mono text-[11px] tracking-widest text-muted-foreground uppercase">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="size-6 hover:bg-foreground/5"
-          onClick={() => setFocused(null)}
-          title="Close (Esc)"
-        >
-          <X className="size-4 text-foreground" />
-        </Button>
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-3 px-6 py-4 font-mono text-[11px] tracking-widest text-muted-foreground uppercase",
+          macChromeInset && "pt-12",
+        )}
+      >
+        <PreviewBackButton light onClick={() => setFocused(null)} />
         <span className="truncate">
           {capturing ? "Capturing…" : stamp ? `${stamp} · Won't refresh` : "Snapshot"}
         </span>
@@ -830,11 +837,17 @@ export function FocusedCard() {
   const words = body.trim() ? body.trim().split(/\s+/).length : 0
   const Icon = TYPE_ICON[card.type]
   const spaceLabel = spaces.find((s) => s.id === card.spaceId)?.label
+  const macChromeInset = isMacDesktopApp()
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-editor-bg">
       {/* Header */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-editor-border-subtle px-4 py-3">
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-2 border-b border-editor-border-subtle px-4 py-3",
+          macChromeInset && "pt-12",
+        )}
+      >
         <Button
           variant="ghost"
           size="icon-sm"

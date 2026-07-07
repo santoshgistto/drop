@@ -307,3 +307,12 @@
     box-shadow: 0 0 0 14px transparent;
   }
 }
+
+.app-drag {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
