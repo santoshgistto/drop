@@ -45,9 +45,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { ExpandableTabs, type ExpandableTabsItem } from "@/components/motion/expandable-tabs"
 import { RangeSlider } from "@/components/motion/range-slider"
-import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
-import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { useBoard } from "@/store/board"
 
 const SPACE_ICONS: { icon: LucideIcon; label: string }[] = [
@@ -251,60 +249,78 @@ export function WorkspaceTabsDock() {
       label: activeSpace?.label ?? "Spaces",
       icon: <ActiveIcon className="size-4" />,
       content: (
-        <div className="flex w-[18rem] flex-col gap-1">
-          <div className="px-3 pb-1 text-xs font-medium text-muted-foreground">Spaces</div>
-          {spaces.map((space, i) => {
-            const Icon = space.icon
-            const active = space.id === spaceId
-            const count = counts[space.id] ?? 0
-            return (
-              <button
-                key={space.id}
-                type="button"
+        <div className="flex w-[18rem] flex-col gap-2 p-1">
+          <div className="rounded-2xl border border-border/70 bg-background/75 px-2.5 py-2.5 shadow-sm">
+            <div className="mb-2 px-1 text-[11px] font-medium text-muted-foreground">Spaces</div>
+            <div className="flex flex-col gap-2">
+              {spaces.map((space, i) => {
+                const Icon = space.icon
+                const active = space.id === spaceId
+                const count = counts[space.id] ?? 0
+
+                return (
+                  <button
+                    key={space.id}
+                    type="button"
+                    onClick={() => {
+                      setSpace(space.id)
+                      setActiveTab(null)
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-2xl border px-3 py-3 text-left transition",
+                      active
+                        ? "border-border/80 bg-muted/45 shadow-sm"
+                        : "border-border/50 bg-muted/15 hover:border-border/70 hover:bg-muted/25",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "grid size-10 shrink-0 place-items-center rounded-xl border bg-background/90",
+                        active ? "border-border/80" : "border-border/60",
+                      )}
+                    >
+                      <Icon className="size-4.5 text-muted-foreground" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-foreground">{space.label}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        {count} {count === 1 ? "card" : "cards"}
+                      </div>
+                    </div>
+                    {i < 9 ? (
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="grid size-8 place-items-center rounded-full bg-background/90 text-[11px] font-medium text-muted-foreground">
+                          ⌘
+                        </span>
+                        <span className="grid size-8 place-items-center rounded-full bg-background/90 text-sm font-semibold text-foreground/80">
+                          {i + 1}
+                        </span>
+                      </div>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border/70 bg-background/75 p-2 shadow-sm">
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" className="rounded-xl border-border/60 bg-transparent" onClick={openNewSpace}>
+                <Plus data-icon="inline-start" />
+                New
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-xl border-border/60 bg-transparent"
                 onClick={() => {
-                  setSpace(space.id)
                   setActiveTab(null)
+                  setManageOpen(true)
                 }}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
-                  active ? "bg-primary/8 text-foreground" : "hover:bg-muted text-foreground",
-                )}
               >
-                <div className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background">
-                  <Icon className="size-4 text-muted-foreground" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{space.label}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {count} {count === 1 ? "card" : "cards"}
-                  </div>
-                </div>
-                {i < 9 ? (
-                  <KbdGroup>
-                    <Kbd>⌘</Kbd>
-                    <Kbd>{i + 1}</Kbd>
-                  </KbdGroup>
-                ) : null}
-              </button>
-            )
-          })}
-          <Separator className="my-1" />
-          <div className="flex gap-2 px-2 pb-1">
-            <Button variant="outline" className="flex-1 rounded-xl" onClick={openNewSpace}>
-              <Plus data-icon="inline-start" />
-              New
-            </Button>
-            <Button
-              variant="outline"
-              className="flex-1 rounded-xl"
-              onClick={() => {
-                setActiveTab(null)
-                setManageOpen(true)
-              }}
-            >
-              <Pencil data-icon="inline-start" />
-              Manage
-            </Button>
+                <Pencil data-icon="inline-start" />
+                Manage
+              </Button>
+            </div>
           </div>
         </div>
       ),
