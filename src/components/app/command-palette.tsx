@@ -1,4 +1,4 @@
-import { ArrowRight, Pencil, Settings, Zap } from "lucide-react"
+import { Pencil, Settings, Zap } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { CardType } from "@/lib/board/types"
 import { useBoard } from "@/store/board"
@@ -11,6 +11,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandSeparator,
+  CommandShortcut,
 } from "@/components/ui/command"
 
 const NEW_CARD_TYPES: CardType[] = ["note", "prompt", "media"]
@@ -49,97 +51,158 @@ export function CommandPalette() {
       onOpenChange={setOpen}
       title="Jump to card"
       description="Search cards, spaces, and actions"
+      className="max-w-xl border border-border/70 bg-card/95 p-0 shadow-2xl backdrop-blur-xl"
     >
-      {/* This CommandDialog variant is a bare styled Dialog — the cmdk root
-          (context provider for Input/List) is the caller's job. */}
-      <Command>
-        <CommandInput placeholder="Jump to a card, space, or action…" />
-      <CommandList>
-        <CommandEmpty>Nothing matches — try fewer letters.</CommandEmpty>
+      <Command className="rounded-[1.5rem] border-0 bg-transparent p-0">
+        <div className="border-b border-border/60 px-4 pt-4 pb-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                Search
+              </div>
+            </div>
+            <div className="rounded-full border border-border/70 bg-muted/30 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+              ⌘K
+            </div>
+          </div>
+          <div className="mt-3">
+            <CommandInput
+              className="text-[15px]"
+              placeholder="Search spaces, actions, or shortcuts…"
+            />
+          </div>
+        </div>
 
-        <CommandGroup heading="Spaces">
-          {spaces.map((space) => (
+        <CommandList className="max-h-[min(26rem,calc(100vh-13rem))] px-2 py-2">
+          <CommandEmpty>Nothing matches. Try a shorter search.</CommandEmpty>
+
+          <CommandGroup heading="Spaces">
+            {spaces.map((space, i) => {
+              const SpaceIcon = space.icon
+
+              return (
+                <CommandItem
+                  key={space.id}
+                  value={`space-${space.id}`}
+                  keywords={["space", "go to", space.label]}
+                  onSelect={() => {
+                    setOpen(false)
+                    setSpace(space.id)
+                  }}
+                  className="min-h-12 gap-3 rounded-2xl px-3 py-2.5"
+                >
+                  <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background/90">
+                    <SpaceIcon className="size-4 text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium text-foreground">{space.label}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {space.id === spaceId ? "Current space" : "Switch space"}
+                    </div>
+                  </div>
+                  {space.id === spaceId ? (
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      current
+                    </span>
+                  ) : null}
+                  {i < 9 ? <CommandShortcut>⌘{i + 1}</CommandShortcut> : null}
+                </CommandItem>
+              )
+            })}
+          </CommandGroup>
+
+          <CommandSeparator className="mx-2 my-1" />
+
+          <CommandGroup heading="Actions">
             <CommandItem
-              key={space.id}
-              value={`space-${space.id}`}
-              keywords={["space", "go to", space.label]}
+              value="quick-capture"
+              keywords={["capture", "quick", "new", "add", "paste"]}
               onSelect={() => {
                 setOpen(false)
-                setSpace(space.id)
+                setCaptureOpen(true)
               }}
+              className="min-h-12 gap-3 rounded-2xl px-3 py-2.5"
             >
-              <ArrowRight className="size-3.5 text-muted-foreground" />
-              <span className="flex-1">Go to {space.label}</span>
-              {space.id === spaceId && (
-                <span className="text-[10px] text-muted-foreground">current</span>
-              )}
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background/90">
+                <Zap className="size-4 text-muted-foreground" />
+              </div>
+              <div className="flex-1">
+                <div className="text-sm font-medium text-foreground">Quick capture</div>
+                <div className="text-[11px] text-muted-foreground">Open the fast add flow</div>
+              </div>
+              <CommandShortcut>⌘N</CommandShortcut>
             </CommandItem>
-          ))}
-        </CommandGroup>
+            {NEW_CARD_TYPES.map((type) => {
+              const Icon = TYPE_ICON[type]
 
-        <CommandGroup heading="Actions">
-          <CommandItem
-            value="quick-capture"
-            keywords={["capture", "quick", "new", "add", "paste"]}
-            onSelect={() => {
-              setOpen(false)
-              setCaptureOpen(true)
-            }}
-          >
-            <Zap className="size-3.5 text-muted-foreground" />
-            <span>Quick capture</span>
-            <span className="ml-auto text-[10px] text-muted-foreground">⌘N</span>
-          </CommandItem>
-          {NEW_CARD_TYPES.map((type) => {
-            const Icon = TYPE_ICON[type]
-            return (
-              <CommandItem
-                key={`new-${type}`}
-                value={`new-${type}`}
-                keywords={["new", "create", "add", TYPE_LABEL[type]]}
-                onSelect={async () => {
-                  setOpen(false)
-                  if (type === "note" || type === "prompt") {
-                    const card = addCardTo(spaceId, type, { value: "", title: "" })
-                    setFocused(card.id)
-                  } else if (type === "media") {
-                    const api = window.electronAPI
-                    if (api?.dialogs) {
-                      const paths = await api.dialogs.selectImportPaths(type)
-                      if (paths.length) await importFiles(paths)
+              return (
+                <CommandItem
+                  key={`new-${type}`}
+                  value={`new-${type}`}
+                  keywords={["new", "create", "add", TYPE_LABEL[type]]}
+                  onSelect={async () => {
+                    setOpen(false)
+                    if (type === "note" || type === "prompt") {
+                      const card = addCardTo(spaceId, type, { value: "", title: "" })
+                      setFocused(card.id)
+                    } else if (type === "media") {
+                      const api = window.electronAPI
+                      if (api?.dialogs) {
+                        const paths = await api.dialogs.selectImportPaths(type)
+                        if (paths.length) await importFiles(paths)
+                      }
                     }
-                  }
-                }}
-              >
-                <Icon className="size-3.5 text-muted-foreground" />
-                <span>New {TYPE_LABEL[type].toLowerCase()}</span>
-              </CommandItem>
-            )
-          })}
-          <CommandItem
-            value="open-settings"
-            keywords={["settings", "preferences", "mcp", "server"]}
-            onSelect={() => {
-              setOpen(false)
-              setSettingsOpen(true)
-            }}
-          >
-            <Settings className="size-3.5 text-muted-foreground" />
-            <span>Open settings</span>
-          </CommandItem>
-          <CommandItem
-            value="toggle-arrange"
-            keywords={["arrange", "edit", "layout", "move"]}
-            onSelect={() => {
-              setOpen(false)
-              toggleArrange()
-            }}
-          >
-            <Pencil className="size-3.5 text-muted-foreground" />
-            <span>Toggle arrange mode</span>
-          </CommandItem>
-        </CommandGroup>
-      </CommandList>
+                  }}
+                  className="min-h-12 gap-3 rounded-2xl px-3 py-2.5"
+                >
+                  <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background/90">
+                    <Icon className="size-4 text-muted-foreground" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm font-medium text-foreground">
+                      New {TYPE_LABEL[type].toLowerCase()}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">Create in current space</div>
+                  </div>
+                </CommandItem>
+              )
+            })}
+            <CommandItem
+              value="open-settings"
+              keywords={["settings", "preferences", "mcp", "server"]}
+              onSelect={() => {
+                setOpen(false)
+                setSettingsOpen(true)
+              }}
+              className="min-h-12 gap-3 rounded-2xl px-3 py-2.5"
+            >
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background/90">
+                <Settings className="size-4 text-muted-foreground" />
+              </div>
+              <div className="flex-1">
+                <div className="text-sm font-medium text-foreground">Open settings</div>
+                <div className="text-[11px] text-muted-foreground">Adjust workspace preferences</div>
+              </div>
+            </CommandItem>
+            <CommandItem
+              value="toggle-arrange"
+              keywords={["arrange", "edit", "layout", "move"]}
+              onSelect={() => {
+                setOpen(false)
+                toggleArrange()
+              }}
+              className="min-h-12 gap-3 rounded-2xl px-3 py-2.5"
+            >
+              <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-border/60 bg-background/90">
+                <Pencil className="size-4 text-muted-foreground" />
+              </div>
+              <div className="flex-1">
+                <div className="text-sm font-medium text-foreground">Toggle arrange mode</div>
+                <div className="text-[11px] text-muted-foreground">Move and reorganize cards</div>
+              </div>
+            </CommandItem>
+          </CommandGroup>
+        </CommandList>
       </Command>
     </CommandDialog>
   )
