@@ -239,8 +239,25 @@ export function App() {
   }, [])
   useEffect(() => registerMcpExecutor(), [])
   useEffect(() => {
-    initAnalytics()
-    trackEvent("app_launched")
+    let timeoutId: number | null = null
+    let idleId: number | null = null
+    const bootAnalytics = () => {
+      initAnalytics()
+      trackEvent("app_launched")
+    }
+
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(bootAnalytics, { timeout: 2_000 })
+    } else {
+      timeoutId = window.setTimeout(bootAnalytics, 1_500)
+    }
+
+    return () => {
+      if (idleId !== null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId)
+      }
+      if (timeoutId !== null) window.clearTimeout(timeoutId)
+    }
   }, [])
   useSpaceShortcuts()
   usePasteCapture()
