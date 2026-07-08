@@ -33,6 +33,14 @@ import {
 
 const configPath = () => path.join(app.getPath("userData"), "drop-config.json")
 
+const rootExists = (root: string) => {
+  try {
+    return fs.statSync(root).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 export const getConfiguredRoot = (): string | null => {
   try {
     const raw = JSON.parse(fs.readFileSync(configPath(), "utf8")) as { vaultPath?: string }
@@ -47,9 +55,17 @@ const setConfiguredRoot = (root: string) => {
   fs.writeFileSync(configPath(), JSON.stringify({ vaultPath: root }, null, 2), "utf8")
 }
 
+const clearConfiguredRoot = () => {
+  try {
+    fs.rmSync(configPath(), { force: true })
+  } catch {
+    /* best-effort cleanup; the setup flow still works if this fails */
+  }
+}
+
 const pickerDefaultPath = (mode: "create" | "open"): string => {
   const configured = getConfiguredRoot()
-  if (configured && fs.existsSync(configured)) {
+  if (configured && rootExists(configured)) {
     return mode === "create" ? path.dirname(configured) : configured
   }
 
@@ -81,6 +97,21 @@ const writeFileAtomic = (filePath: string, contents: string) => {
   const tmp = `${filePath}.tmp-${process.pid}`
   fs.writeFileSync(tmp, contents, "utf8")
   fs.renameSync(tmp, filePath)
+}
+
+const writeEmptyVaultIndex = (root: string, name: string) => {
+  writeFileAtomic(
+    path.join(root, "drop.json"),
+    JSON.stringify(
+      {
+        version: VAULT_VERSION,
+        name,
+        spaces: [],
+      },
+      null,
+      2,
+    ),
+  )
 }
 
 const readJson = <T>(filePath: string, parse: (raw: unknown) => T): T | null => {
@@ -217,6 +248,14 @@ export const saveVault = (snapshot: VaultSnapshot): void => {
 export const registerVaultIpc = () => {
   ipcMain.handle("vault:status", () => {
     const root = getConfiguredRoot()
+    if (root && (!rootExists(root) || !hasVaultAt(root))) {
+      clearConfiguredRoot()
+      return {
+        configured: false,
+        path: null,
+        hasVault: false,
+      }
+    }
     return {
       configured: root !== null,
       path: root,
@@ -258,8 +297,9 @@ export const registerVaultIpc = () => {
       return { path: root, hasVault: false, error: `"${safeName}" already exists there and isn't empty.` }
     }
     ensureDir(root)
+    writeEmptyVaultIndex(root, safeName)
     setConfiguredRoot(root)
-    return { path: root, hasVault: false, name: safeName }
+    return { path: root, hasVault: true, name: safeName }
   })
 
   /** Rename the vault: display name + folder on disk (Obsidian behavior). */
