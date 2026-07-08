@@ -1,0 +1,28 @@
+.reusable-grid .grid-stack {
+  min-height: 100px;
+}
+
+.reusable-grid .grid-stack-item-content {
+  border-radius: 1rem;
+  overflow: visible !important;
+}
+
+.reusable-grid .grid-stack-placeholder > .placeholder-content {
+  border: none !important;
+  border-radius: 1rem;
+  background: color-mix(in oklch, var(--color-primary) 18%, transparent) !important;
+  opacity: 0.28 !important;
+}
+
+.reusable-grid .grid-stack-item.ui-draggable-dragging {
+  z-index: 20;
+}
+
+.reusable-grid .grid-stack-item > .ui-resizable-handle {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.reusable-grid .grid-stack-item:hover > .ui-resizable-handle {
+  opacity: 0.45;
+}
