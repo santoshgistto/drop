@@ -18,6 +18,14 @@ protocol.registerSchemesAsPrivileged([
 
 let mainWindow: BrowserWindow | null = null
 
+const EMBED_REQUEST_HEADER_ORIGINS: Array<{ match: RegExp; origin: string }> = [
+  { match: /(^|\.)youtube-nocookie\.com$/i, origin: "https://www.youtube-nocookie.com" },
+  { match: /(^|\.)youtube\.com$/i, origin: "https://www.youtube.com" },
+  { match: /(^|\.)ytimg\.com$/i, origin: "https://www.youtube.com" },
+  { match: /(^|\.)vimeo\.com$/i, origin: "https://vimeo.com" },
+  { match: /(^|\.)vimeocdn\.com$/i, origin: "https://vimeo.com" },
+]
+
 const createWindow = () => {
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -141,11 +149,24 @@ app.on("ready", () => {
   // YouTube/Vimeo embeds reject requests without a proper web origin.
   // Rewrite the Origin + Referer headers so the embed iframe works in Electron.
   session.defaultSession.webRequest.onBeforeSendHeaders(
-    { urls: ["*://*.youtube.com/*", "*://*.ytimg.com/*", "*://*.vimeo.com/*", "*://*.vimeocdn.com/*"] },
+    {
+      urls: [
+        "*://youtube-nocookie.com/*",
+        "*://*.youtube-nocookie.com/*",
+        "*://youtube.com/*",
+        "*://*.youtube.com/*",
+        "*://*.ytimg.com/*",
+        "*://vimeo.com/*",
+        "*://*.vimeo.com/*",
+        "*://*.vimeocdn.com/*",
+      ],
+    },
     (details, callback) => {
       const url = new URL(details.url)
-      details.requestHeaders["Origin"] = url.origin
-      details.requestHeaders["Referer"] = url.origin + "/"
+      const headerOrigin =
+        EMBED_REQUEST_HEADER_ORIGINS.find(({ match }) => match.test(url.hostname))?.origin ?? url.origin
+      details.requestHeaders["Origin"] = headerOrigin
+      details.requestHeaders["Referer"] = `${headerOrigin}/`
       callback({ requestHeaders: details.requestHeaders })
     },
   )
